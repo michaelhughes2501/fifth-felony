@@ -43,14 +43,26 @@ export function createGatewayCore(options = {}) {
   const read = () => loadStore(storeFile);
   const write = (s) => saveStore(storeFile, s);
 
+  // A configured token (option or GATEWAY_ADMIN_TOKEN) always wins. Outside
+  // production a token is generated once and printed so local setup stays
+  // zero-config. In production nothing is generated or logged: serverless
+  // instances don't share the data/ file, and a token in the logs is a leak.
+  // Admin routes answer 503 there until GATEWAY_ADMIN_TOKEN is set.
   const ensureAdmin = (store) => {
+    const configured = options.adminToken || process.env.GATEWAY_ADMIN_TOKEN;
+    if (configured) return configured;
+    if (process.env.NODE_ENV === 'production') return null;
     if (!store.adminToken) {
-      store.adminToken = options.adminToken || process.env.GATEWAY_ADMIN_TOKEN || crypto.randomBytes(16).toString('hex');
+      store.adminToken = crypto.randomBytes(16).toString('hex');
       write(store);
       console.log(`[gateway] admin console at /gateway — admin token: ${store.adminToken}`);
     }
     return store.adminToken;
   };
+
+  // Compare hashes so lengths match and timing doesn't reveal the token.
+  const tokenMatches = (given, expected) =>
+    crypto.timingSafeEqual(Buffer.from(sha256(String(given))), Buffer.from(sha256(String(expected))));
 
   const publicKey = (k) => ({
     id: k.id, name: k.name, key_prefix: k.key_prefix, scopes: k.scopes, rate_limit: k.rate_limit,
@@ -102,7 +114,7 @@ export function createGatewayCore(options = {}) {
   return async function handle(method, pathname, headers, body = {}) {
     const start = Date.now();
     const store = read();
-    ensureAdmin(store);
+    const adminToken = ensureAdmin(store);
 
     if (pathname === '/gateway' && method === 'GET') return { status: 200, headers: {}, body: ADMIN_PAGE, isHtml: true };
 
@@ -125,7 +137,8 @@ export function createGatewayCore(options = {}) {
 
     // Admin
     if (pathname.startsWith('/gateway/admin/')) {
-      if ((headers['x-gateway-admin'] || '') !== store.adminToken) return json(401, { error: 'Invalid or missing admin token.' });
+      if (!adminToken) return json(503, { error: 'Gateway admin is disabled. Set GATEWAY_ADMIN_TOKEN to enable it.' });
+      if (!tokenMatches(headers['x-gateway-admin'] || '', adminToken)) return json(401, { error: 'Invalid or missing admin token.' });
 
       if (pathname === '/gateway/admin/keys' && method === 'GET') return json(200, store.keys.map(publicKey));
       if (pathname === '/gateway/admin/keys' && method === 'POST') {

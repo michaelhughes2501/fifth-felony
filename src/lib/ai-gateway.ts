@@ -29,10 +29,12 @@ type GwOpts = {
   model?: string;
 };
 
+// claude-3-5-haiku-latest and gemini-1.5-flash were retired, so the fallback
+// providers failed on every call. Each default can be overridden per deploy.
 const DEFAULTS = {
-  openai: "gpt-4o-mini",
-  anthropic: "claude-3-5-haiku-latest",
-  gemini: "gemini-1.5-flash",
+  openai: process.env.OPENAI_CHAT_MODEL || "gpt-4o-mini",
+  anthropic: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-6",
+  gemini: process.env.GEMINI_MODEL || "gemini-2.5-flash",
 };
 
 export function availableProviders(): string[] {

@@ -2,7 +2,7 @@
 
 A serverless web app connecting formerly incarcerated people with holistic support: **jobs, housing, mental health, legal aid, and community**, plus an AI assistant grounded in a local knowledge base (RAG).
 
-Built on the stack recommended in the build guide: **Next.js (React + TypeScript)** frontend, **serverless API routes**, **Supabase (Postgres + Auth + pgvector)**, and **OpenAI** for the assistant. Deploys to **Vercel**.
+Built with **Next.js 16 (React 19 + TypeScript)**, serverless API routes, **Neon Postgres** (with pgvector) and **Neon Auth**, and **OpenAI** for the assistant (Anthropic and Gemini as optional fallbacks).
 
 ---
 
@@ -10,68 +10,88 @@ Built on the stack recommended in the build guide: **Next.js (React + TypeScript
 
 | Area | Status |
 |------|--------|
-| Landing page + 5 domain pages | ✅ |
-| Supabase Auth (email/password) + protected routes | ✅ |
-| Jobs / Housing / Legal — searchable, DB-backed | ✅ |
-| Community forum — read + post (auth-gated, RLS) | ✅ |
+| Landing page + jobs, housing, legal, mental health, community pages | ✅ |
+| Neon Auth (email/password) + protected routes | ✅ |
+| Jobs / Housing / Legal: searchable, database-backed | ✅ |
+| Community forum with replies (sign-in required to post) | ✅ |
 | Mental health resources + crisis banners | ✅ |
-| AI assistant — RAG + OpenAI moderation guardrails | ✅ |
-| User dashboard with progress stats | ✅ |
-| Save jobs + application tracker (status: interested → hired) | ✅ |
-| Provider portal (`/admin`) — create/edit/delete jobs, housing, legal | ✅ |
-| Toast notifications + optimistic UI updates | ✅ |
-| Postgres schema, RLS policies, seed data | ✅ |
+| AI assistant: RAG over a knowledge base + OpenAI moderation | ✅ |
+| Resident dashboard, saved jobs and application tracker | ✅ |
+| Legal case tracker and reentry tools (budget, sentence, readiness) | ✅ |
+| Provider portal (`/admin`): create/edit/delete jobs, housing, legal | ✅ |
+| Role-based access + per-IP rate limits | ✅ |
+| API gateway with scoped keys (`/gateway`, see GATEWAY.md) | ✅ |
+
+---
+
+## Launch status (checked Dec 1, 2026)
+
+| Check | Result |
+|-------|--------|
+| `npm ci` + `npm audit --audit-level=high` | ✅ 0 vulnerabilities |
+| `npm run typecheck` | ✅ 0 errors |
+| `npm test` (Vitest + `node --test`) | ✅ 35 tests: validation, reentry tools, real RBAC + rate limiter, job-route role checks, gateway admin token |
+| `npm run build` | ✅ 26 pages + API routes |
+| Production server smoke test (`.next/standalone/server.js`) | ✅ pages 200, `/dashboard` + `/admin` redirect to `/login`, writes 401 when signed out, assistant/chat return 429 after their hourly limit, security headers present |
+| GitHub Actions | ❌ Not running: every job is rejected because the GitHub account is locked over billing. Workflows are fine; fix billing and they run. |
+| Deployment | ❌ **Not deployed.** No Vercel project and no Render service is connected to this repo. |
+
+What can't be proven here, because it needs real credentials: sign-in, database reads and writes, and live AI replies. Those need the environment variables below and a migrated Neon database.
+
+### To launch
+
+1. Fix GitHub billing so CI runs again.
+2. Create the host project (Vercel: import this repo; or Docker: `docker build` + `docker run -p 3002:3002`).
+3. Set `DATABASE_URL`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`, `OPENAI_API_KEY` and `GATEWAY_ADMIN_TOKEN` in the host.
+4. Run `npm run db:migrate` (and the seed scripts) against the Neon database.
+5. Make the first admin by setting `profiles.role = 'admin'` for your account.
+6. Check `GET /api/health` returns `ok`.
+
+`vercel.json` currently defines two services: this app and `defunct_apps/fifth-felony-master_main`. Remove the second one if you only want the main app deployed.
 
 ---
 
 ## 1. Prerequisites
 
-- Node 18+
-- A [Supabase](https://supabase.com) project (free tier is fine)
+- Node 22 (CI uses 22; Node 20+ works)
+- A [Neon](https://neon.tech) project with Neon Auth enabled
 - An [OpenAI API key](https://platform.openai.com)
 
 ## 2. Configure environment
-
-Copy `.env.example` to `.env.local` and fill in values from your Supabase
-dashboard (**Settings → API**) and OpenAI:
 
 ```bash
 cp .env.example .env.local
 ```
 
+`.env.example` lists every variable the code reads, which ones are required, and what happens when one is missing.
+
 ## 3. Set up the database
 
-With `DATABASE_URL` set in `.env.local` to your Neon connection string:
+With `DATABASE_URL` set in `.env.local`:
 
 ```bash
 npm run db:migrate          # applies neon/migrations/*.sql in order, tracked in app_migrations
 npm run db:seed:resources   # sample jobs, housing, and legal resources
+npm run db:seed             # AI knowledge base for RAG (needs OPENAI_API_KEY)
 ```
 
-## 4. Seed the AI knowledge base (for RAG)
-
-```bash
-npm run db:seed             # needs DATABASE_URL and OPENAI_API_KEY
-```
-
-## 5. Run locally
+## 4. Run locally
 
 ```bash
 npm install
-npm run dev
-# http://localhost:3000
+npm run dev                 # http://localhost:3002
 ```
 
-## 6. Deploy to Vercel
+Verify before shipping:
 
 ```bash
-npm i -g vercel
-vercel
+npm run typecheck && npm test && npm run build
 ```
 
-Add the four environment variables in the Vercel dashboard
-(**Project → Settings → Environment Variables**), then `vercel --prod`.
-The API routes deploy automatically as serverless functions.
+## 5. Deploy
+
+- **Vercel:** import the repo, add the environment variables under **Project → Settings → Environment Variables**, deploy.
+- **Docker:** `docker build -t fifth-felony . && docker run -p 3002:3002 --env-file .env.local fifth-felony`. The image runs the standalone server (`node server.js`).
 
 ---
 
@@ -105,10 +125,10 @@ src/
 │  ├─ jobs/ housing/ legal/ …   # page views
 │  └─ layout.tsx, page.tsx, globals.css
 ├─ components/            # VIEW — reusable UI
-└─ lib/                   # Supabase + OpenAI clients (infrastructure)
+└─ lib/                   # Neon, Neon Auth, AI gateway, RBAC, rate limiting (infrastructure)
 ```
 
-**Request flow:** `page/route (view)` → `controller (logic)` → `model (data)` → Supabase.
+**Request flow:** `page/route (view)` → `controller (logic)` → `model (data)` → Neon Postgres.
 Controllers return a `Result<T>` (`{ ok, data }` or `{ ok, error, status }`),
 so routes never need their own try/catch and error handling stays consistent.
 
@@ -123,9 +143,10 @@ so routes never need their own try/catch and error handling stays consistent.
 | Applications | `GET /api/applications` · `POST /api/applications` | `PATCH/DELETE /api/applications/[id]` |
 | Chat (AI) | `POST /api/chat` | — |
 
-Writes to public resource tables (jobs/housing/legal) use the service-role
-client and are intended for an admin/provider portal. Community posts and job
-applications are owner-scoped and enforced by Row Level Security.
+Writes to public resource tables (jobs/housing/legal) need a `moderator`, `provider`,
+`admin` or `super_admin` role, checked on the server by `requireRole()` in
+`src/lib/rbac.ts`. Community posts, applications and legal cases are scoped to
+the signed-in user in their SQL queries.
 
 ---
 
@@ -134,8 +155,10 @@ applications are owner-scoped and enforced by Row Level Security.
 - **Modular monolith** — one Next.js app, internally separated by domain
   (matches the guide's "scale when you need to" recommendation). API routes can
   later be peeled into dedicated services.
-- **Security** — Row Level Security on all user data; job applications and
-  community posts are owner-scoped. Service-role key is server-only.
+- **Security** — role checks on every resource write, owner-scoped SQL for
+  user data, per-IP rate limits on the assistant, chat and replies, and CSP /
+  HSTS / frame-deny headers from `middleware.ts`. Database and auth secrets are
+  server-only.
 - **AI guardrails** — every user message passes OpenAI moderation before the
   LLM; the system prompt enforces no legal/medical advice and surfaces the 988
   crisis line. Answers are grounded in retrieved knowledge docs to reduce
@@ -144,18 +167,12 @@ applications are owner-scoped and enforced by Row Level Security.
 ## Provider portal & roles
 
 `/admin` is a tabbed portal to create, edit, and delete jobs, housing, and
-legal resources. It's protected by middleware (must be signed in). Writes to
-those tables go through the service-role client on the server.
-
-**Before production:** gate `/admin` by role. The `profiles.role` column already
-exists (`member` / `provider` / `admin`) — add a check in middleware or the
-admin page's server layer so only providers/admins can reach it, and tighten the
-public-table write policies accordingly.
+legal resources. Middleware sends signed-out visitors to `/login`; the page
+shows the portal to `provider`, `moderator`, `admin` and `super_admin` roles,
+and the APIs enforce the same rule on every write.
 
 ## Next steps (roadmap)
 
-- Community replies thread (model + UI) — `community_replies` table is ready
-- Role-based access on `/admin` (column exists; enforce it)
-- Real-time community updates via Supabase Realtime
+- Real-time community updates
 - External job-board API integration (e.g. Honest Jobs)
 - SMS reminders via Twilio; Stripe for employer subscriptions
