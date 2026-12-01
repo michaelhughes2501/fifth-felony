@@ -11,7 +11,6 @@ services:
         required: false
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL before starting the app}
-      NEXT_PUBLIC_NEON_AUTH_BASE_URL: ${NEXT_PUBLIC_NEON_AUTH_BASE_URL:?Set Neon Auth URL}
       NEON_AUTH_BASE_URL: ${NEON_AUTH_BASE_URL:?Set Neon Auth URL}
       NEON_AUTH_COOKIE_SECRET: ${NEON_AUTH_COOKIE_SECRET:?Generate Neon Auth cookie secret}
       NODE_ENV: production

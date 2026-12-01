@@ -19,7 +19,7 @@ function applySecurityHeaders(response: NextResponse): NextResponse {
     "font-src 'self' data: https:",
     "style-src 'self' 'unsafe-inline' https:",
     "script-src 'self' 'unsafe-inline' https:",
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.openai.com",
+    "connect-src 'self'",
     "frame-src 'self'",
     "worker-src 'self' blob:",
     "upgrade-insecure-requests",

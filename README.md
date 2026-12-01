@@ -41,18 +41,17 @@ cp .env.example .env.local
 
 ## 3. Set up the database
 
-In the Supabase SQL Editor, run **in order**:
+With `DATABASE_URL` set in `.env.local` to your Neon connection string:
 
-1. `supabase/schema.sql` — tables, pgvector, RLS policies, the `match_knowledge` function
-2. `supabase/seed.sql` — sample jobs, housing, and legal resources
+```bash
+npm run db:migrate          # applies neon/migrations/*.sql in order, tracked in app_migrations
+npm run db:seed:resources   # sample jobs, housing, and legal resources
+```
 
 ## 4. Seed the AI knowledge base (for RAG)
 
 ```bash
-OPENAI_API_KEY=sk-... \
-NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co \
-SUPABASE_SERVICE_ROLE_KEY=... \
-node scripts/seed-knowledge.mjs
+npm run db:seed             # needs DATABASE_URL and OPENAI_API_KEY
 ```
 
 ## 5. Run locally

@@ -1,6 +1,6 @@
 # Fifth_felony — Open Road Reentry Support Platform
 
-Next.js 16 + TypeScript + Supabase + OpenAI
+Next.js 16 + TypeScript + Neon (Postgres + Neon Auth) + OpenAI
 
 ## Quick start (localhost)
 
@@ -9,23 +9,20 @@ Next.js 16 + TypeScript + Supabase + OpenAI
 Edit `.env.local` (copy from `.env.local.example`):
 
 ```
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+DATABASE_URL=postgresql://user:password@ep-example-pooler.region.aws.neon.tech/neondb?sslmode=require
+NEON_AUTH_BASE_URL=https://your-branch.neonauth.region.aws.neon.tech/neondb/auth
+NEON_AUTH_COOKIE_SECRET=a-random-secret-of-at-least-32-characters
 OPENAI_API_KEY=sk-your-openai-key
-NEXTAUTH_SECRET=fifth-felony-dev-secret-change-in-production
-NEXTAUTH_URL=http://localhost:3002
 ```
 
-### 2. Run the SQL migration in Supabase
+### 2. Run the Neon migrations
 
-Go to your Supabase project → **SQL Editor** and run the full contents of:
-
+```bash
+npm run db:migrate          # applies neon/migrations/*.sql, tracked in app_migrations
+npm run db:seed:resources   # starter jobs, housing and legal resources
 ```
-supabase/migrations/20240520000000_setup_schema.sql
-```
 
-This creates all tables and seeds starter data:
+This creates all tables:
 - `profiles` — user accounts (extends auth.users)
 - `jobs` — fair-chance job listings
 - `housing` — transitional housing resources
@@ -51,7 +48,7 @@ npm run dev        # starts on http://localhost:3002
 ### 4. Without real keys (UI-only mode)
 
 The app boots fine with the placeholder keys already in `.env.local`.
-Pages load, navigation works. Supabase calls and the AI assistant will
+Pages load, navigation works. Database and auth calls and the AI assistant will
 return errors until real keys are added — this is expected.
 
 ---
@@ -62,7 +59,7 @@ return errors until real keys are added — this is expected.
 |-------|------|
 | Framework | Next.js 16 App Router |
 | Language | TypeScript 6 |
-| Database / Auth | Supabase (PostgreSQL + pgvector + RLS) |
+| Database / Auth | Neon (PostgreSQL + pgvector) + Neon Auth |
 | AI assistant | OpenAI gpt-4o-mini + text-embedding-3-small |
 | Styling | Tailwind CSS 4 |
 | Rate limiting | In-memory (see src/lib/rate-limit.ts) |
@@ -84,7 +81,7 @@ return errors until real keys are added — this is expected.
 ## Security notes
 
 - `.env.local` is git-ignored. Never commit real keys.
-- The `SUPABASE_SERVICE_ROLE_KEY` is server-only — never exposed to the browser.
+- `DATABASE_URL`, `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET` are server-only — never exposed to the browser.
 - All protected routes (`/dashboard`, `/admin`, `/applications`) redirect to `/login` via middleware.
-- Row Level Security enforces data isolation at the database level.
+- There is no Row Level Security on Neon: every per-user query is scoped by `user_id` in `src/models/`.
 - Rotate any keys that were previously committed to version control.

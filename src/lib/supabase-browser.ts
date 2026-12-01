@@ -3,20 +3,18 @@
 // Browser auth facade over Neon Auth. Method names match the calls already used by
 // the pages and components (getUser, signInWithPassword, signUp, signOut,
 // onAuthStateChange) so those call sites did not need to change.
-import { createAuthClient, type VanillaBetterAuthClient } from "@neon/auth";
-import { BetterAuthVanillaAdapter } from "@neon/auth/vanilla/adapters";
-
-const authUrl = process.env.NEXT_PUBLIC_NEON_AUTH_BASE_URL;
+// The Next.js client sends every call through this app's /api/auth proxy, so the
+// session cookie is set on the app's own domain where the server can read it.
+import { createAuthClient } from "@neon/auth/next";
 
 type SessionUser = { id: string; email: string; user_metadata: { full_name: string; name: string } };
 type AuthListener = (event: "SIGNED_IN" | "SIGNED_OUT", session: { user: SessionUser } | null) => void;
 
 const listeners = new Set<AuthListener>();
-let neon: VanillaBetterAuthClient | null = null;
+let neon: ReturnType<typeof createAuthClient> | null = null;
 
 function client() {
-  if (!authUrl) throw new Error("NEXT_PUBLIC_NEON_AUTH_BASE_URL is not configured.");
-  neon ??= createAuthClient(authUrl, { adapter: BetterAuthVanillaAdapter() });
+  neon ??= createAuthClient();
   return neon;
 }
 
