@@ -12,3 +12,6 @@ daily-code-check-*.md
 # VS Code / GitHub Copilot AI-rules file (Codacy directives, opt-in only)
 .github/instructions/codacy.instructions.md
 .neon
+
+# Gateway key store (holds the generated admin token and key hashes)
+data/

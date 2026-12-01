@@ -29,6 +29,7 @@ const legalFields: FieldDef[] = [
 ];
 
 const TABS = ["jobs", "housing", "legal"] as const;
+const PORTAL_ROLES = new Set(["provider", "moderator", "admin", "super_admin"]);
 type Tab = (typeof TABS)[number];
 
 export default function AdminPage() {
@@ -61,7 +62,8 @@ export default function AdminPage() {
     );
   }
 
-  if (!role || (role !== "admin" && role !== "provider")) {
+  // Mirrors requireRole("moderator") on the write APIs (src/lib/rbac.ts).
+  if (!role || !PORTAL_ROLES.has(role)) {
     return (
       <section className="container-edge py-16">
         <div className="rounded-2xl border border-clay/30 bg-clay/10 px-8 py-10 text-center">
