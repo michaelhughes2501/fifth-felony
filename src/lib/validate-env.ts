@@ -3,8 +3,8 @@ import { z } from 'zod';
 const isDev = process.env.NODE_ENV !== 'production';
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1, 'Neon DATABASE_URL is required'),
-  NEXT_PUBLIC_SUPABASE_URL: z.string().url('Invalid Supabase Auth URL'),
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1, 'Supabase Auth anon key is required'),
+  NEON_AUTH_BASE_URL: z.string().url('Invalid Neon Auth URL'),
+  NEON_AUTH_COOKIE_SECRET: z.string().min(32, 'Neon Auth cookie secret must be at least 32 characters'),
   OPENAI_API_KEY: isDev
     ? z.string().min(1, 'OpenAI API key is required')
     : z.string().min(1, 'OpenAI API key is required').startsWith('sk-', 'Invalid OpenAI API key format'),
@@ -29,11 +29,11 @@ export function validateEnvironment(): EnvConfig | null {
 }
 
 export function validateApiKeys(): boolean {
-  const { OPENAI_API_KEY, DATABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY } = process.env;
+  const { OPENAI_API_KEY, DATABASE_URL, NEON_AUTH_BASE_URL } = process.env;
   const problems: string[] = [];
   if (!DATABASE_URL) problems.push('Missing DATABASE_URL');
   if (!OPENAI_API_KEY?.startsWith('sk-')) problems.push('OPENAI_API_KEY must start with sk-');
-  if (!NEXT_PUBLIC_SUPABASE_ANON_KEY) problems.push('Missing NEXT_PUBLIC_SUPABASE_ANON_KEY');
+  if (!NEON_AUTH_BASE_URL) problems.push('Missing NEON_AUTH_BASE_URL');
   if (problems.length === 0) return true;
   if (process.env.NODE_ENV === 'production') throw new Error(problems.join('; '));
   console.warn('[validate-env] API key issues (real integrations will be unavailable):', problems.join('; '));
