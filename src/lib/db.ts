@@ -1,4 +1,16 @@
-import { neon } from "@neondatabase/serverless";
+import { neon, neonConfig } from "@neondatabase/serverless";
+
+// Local development only: route the Neon driver through a local Neon HTTP proxy
+// in front of plain Postgres (see docker-compose.yml). Unset in production.
+const localProxy = process.env.NEON_LOCAL_PROXY;
+if (localProxy) {
+  const base = localProxy.replace(/\/$/, "");
+  neonConfig.fetchEndpoint = () => `${base}/sql`;
+  neonConfig.wsProxy = () => `${new URL(base).host}/v1`;
+  neonConfig.useSecureWebSocket = false;
+  neonConfig.pipelineTLS = false;
+  neonConfig.pipelineConnect = false;
+}
 
 let cachedUrl: string | undefined;
 let client: ReturnType<typeof neon> | undefined;

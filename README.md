@@ -36,7 +36,12 @@ Built with **Next.js 16 (React 19 + TypeScript)**, serverless API routes, **Neon
 | GitHub Actions | ❌ Not running: every job is rejected because the GitHub account is locked over billing. Workflows are fine; fix billing and they run. |
 | Deployment | ❌ **Not deployed.** No Vercel project and no Render service is connected to this repo. |
 
-What can't be proven here, because it needs real credentials: sign-in, database reads and writes, and live AI replies. Those need the environment variables below and a migrated Neon database.
+| Database migrations (Dec 8 sweep) | ✅ Both migrations apply to Postgres 16 + pgvector through the local Neon proxy, re-runs say "Already applied", resource seed loads |
+| Docker Compose (Dec 8 sweep) | ✅ Fixed: the image couldn't run `scripts/migrate-neon.mjs` (driver missing from the standalone output), so the container crash-looped. Local stack serves 200 on pages and `/api/health`, `/api/jobs`, `/api/housing`, `/api/community` with real rows |
+| AI fallback (Dec 8 sweep) | ✅ `/api/assistant` answers in `static` mode without `OPENAI_API_KEY` and returns 429 after 30/hour. `/api/chat` without a key answers "temporarily unavailable" |
+| Backups and restore | ❌ Not verified. Neon has point-in-time restore; test a branch restore before launch |
+
+What can't be proven here, because it needs real credentials: sign-in through Neon Auth and live AI replies. Those need the environment variables below and a migrated Neon database.
 
 ### To launch
 
@@ -81,6 +86,22 @@ npm run db:seed             # AI knowledge base for RAG (needs OPENAI_API_KEY)
 npm install
 npm run dev                 # http://localhost:3002
 ```
+
+### With Docker, no Neon account
+
+`docker-compose.local.yml` adds Postgres (with pgvector) behind a local Neon
+HTTP/WebSocket proxy. The app container applies migrations on start.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+docker compose -f docker-compose.yml -f docker-compose.local.yml run --rm app node scripts/seed-resources-neon.mjs
+docker compose -f docker-compose.yml -f docker-compose.local.yml down -v
+```
+
+Against your real Neon database: `DATABASE_URL=postgres://... docker compose up --build`.
+Neon Auth variables are optional; without them sign-in is off and public pages work.
+`NEON_LOCAL_PROXY` (set only by the local file) points the Neon driver at the proxy; never set it in production.
+Behind antivirus or a TLS-intercepting proxy: `docker build --secret id=ca,src=/path/to/ca.crt .`
 
 Verify before shipping:
 
