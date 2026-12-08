@@ -52,7 +52,7 @@ What can't be proven here, because it needs real credentials: sign-in through Ne
 5. Make the first admin by setting `profiles.role = 'admin'` for your account.
 6. Check `GET /api/health` returns `ok`.
 
-`vercel.json` currently defines two services: this app and `defunct_apps/fifth-felony-master_main`. Remove the second one if you only want the main app deployed.
+`vercel.json` deploys only this app. It used to also build `defunct_apps/fifth-felony-master_main`, which never received traffic and failed every Vercel deploy (`ENOENT ... middleware.js.nft.json`), so no production deploy had ever succeeded.
 
 ---
 
