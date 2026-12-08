@@ -49,3 +49,19 @@ jobs:
 
       - name: Docker build
         run: docker build --tag fifth-felony:${{ github.sha }} .
+
+  compose-local:
+    name: Local stack (Postgres + Neon proxy) answers 200
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start db, neon-proxy and app (runs migrations)
+        run: docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build --wait app
+      - name: Seed and check
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.local.yml run --rm app node scripts/seed-resources-neon.mjs
+          curl -fsS http://localhost:3002/api/health | grep '"status":"ok"'
+          for p in / /jobs /housing /api/jobs /api/housing; do curl -fsS -o /dev/null "http://localhost:3002$p"; done
+      - if: failure()
+        run: docker compose -f docker-compose.yml -f docker-compose.local.yml logs

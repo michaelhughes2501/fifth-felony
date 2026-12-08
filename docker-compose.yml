@@ -1,3 +1,7 @@
+# Production image against your Neon database:
+#   DATABASE_URL=postgres://... docker compose up --build
+# Fully local (Postgres + pgvector behind a local Neon proxy), no Neon account:
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
 services:
   app:
     build:
@@ -10,9 +14,10 @@ services:
       - path: .env.local
         required: false
     environment:
-      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL before starting the app}
-      NEON_AUTH_BASE_URL: ${NEON_AUTH_BASE_URL:?Set Neon Auth URL}
-      NEON_AUTH_COOKIE_SECRET: ${NEON_AUTH_COOKIE_SECRET:?Generate Neon Auth cookie secret}
+      DATABASE_URL: ${DATABASE_URL:-}  # required; the migrate step exits naming it if unset
+      # Optional: without Neon Auth the public pages and APIs work and sign-in is disabled.
+      NEON_AUTH_BASE_URL: ${NEON_AUTH_BASE_URL:-}
+      NEON_AUTH_COOKIE_SECRET: ${NEON_AUTH_COOKIE_SECRET:-}
       NODE_ENV: production
       PORT: 3002
     command: ["sh", "-c", "node scripts/migrate-neon.mjs && node server.js"]

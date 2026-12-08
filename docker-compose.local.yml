@@ -1,0 +1,39 @@
+# Local override: runs the app against plain Postgres (with pgvector) through a
+# local Neon HTTP/WebSocket proxy, so no Neon account is needed.
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml run --rm app node scripts/seed-resources-neon.mjs
+# The app reaches the proxy through NEON_LOCAL_PROXY (see src/lib/db.ts). Never set it in production.
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: main
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d main"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  neon-proxy:
+    image: ghcr.io/timowilhelm/local-neon-http-proxy:main
+    environment:
+      PG_CONNECTION_STRING: postgres://postgres:postgres@db:5432/main
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db.localtest.me:5432/main
+      NEON_LOCAL_PROXY: http://neon-proxy:4444
+    depends_on:
+      neon-proxy:
+        condition: service_started
+    restart: on-failure
+
+volumes:
+  db-data:
