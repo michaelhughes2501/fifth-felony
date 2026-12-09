@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
-import { query, queryOne, ensureProfile } from "@/lib/db";
+import { query, queryOne } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { communityReplySchema, uuidParamSchema, getClientIp } from "@/lib/request-validation";
 
@@ -46,9 +46,6 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   const { id } = await params;
   const parsedId = uuidParamSchema.safeParse(id);
   if (!parsedId.success) return NextResponse.json({ error: "Invalid post id" }, { status: 400 });
-
-  try { await ensureProfile(user.id, user.user_metadata?.full_name ?? null); }
-  catch { return NextResponse.json({ error: "Could not initialize profile" }, { status: 500 }); }
 
   let body: unknown;
   try { body = await req.json(); }

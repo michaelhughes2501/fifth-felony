@@ -1,17 +1,12 @@
 import { CaseModel } from "@/models/case.model";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase-server";
-import { ensureProfile, isDatabaseConfigured, DATABASE_NOT_CONFIGURED } from "@/lib/db";
+import { getSessionUser } from "@/lib/supabase-server";
+import { isDatabaseConfigured, DATABASE_NOT_CONFIGURED } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
 import type { LegalCaseInput } from "@/lib/request-validation";
 import type { LegalCase, Result } from "@/types";
 
-async function requireUser() {
-  if (!isSupabaseConfigured()) return null;
-  const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (user) { try { await ensureProfile(user.id, user.user_metadata?.full_name ?? null); } catch { /* request operation handles database failure */ } }
-  return user;
-}
+// Signed-in user; their profile row is created centrally in getCurrentUser().
+const requireUser = getSessionUser;
 
 const SIGN_IN = { ok: false as const, error: "Sign in required", status: 401 };
 const NO_DB = { ok: false as const, error: DATABASE_NOT_CONFIGURED, status: 503 };

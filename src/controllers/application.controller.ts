@@ -1,15 +1,9 @@
 import { ApplicationModel } from "@/models/application.model";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase-server";
+import { getSessionUser } from "@/lib/supabase-server";
 import type { JobApplication, Result } from "@/types";
-import { ensureProfile } from "@/lib/db";
 
-async function requireUser() {
-  if (!isSupabaseConfigured()) return null;
-  const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (user) { try { await ensureProfile(user.id, user.user_metadata?.full_name ?? null); } catch { /* request operation handles database failure */ } }
-  return user;
-}
+// Signed-in user; their profile row is created centrally in getCurrentUser().
+const requireUser = getSessionUser;
 
 export const ApplicationController = {
   async listMine(): Promise<Result<JobApplication[]>> {
@@ -33,13 +27,18 @@ export const ApplicationController = {
   async updateStatus(id: string, status: JobApplication["status"]): Promise<Result<JobApplication>> {
     const user = await requireUser();
     if (!user) return { ok: false, error: "Sign in required", status: 401 };
-    try { return { ok: true, data: await ApplicationModel.updateStatus(id, status, user.id) }; }
+    try {
+      const row = await ApplicationModel.updateStatus(id, status, user.id);
+      return row ? { ok: true, data: row } : { ok: false, error: "Application not found", status: 404 };
+    }
     catch { return { ok: false, error: "Could not update application.", status: 500 }; }
   },
   async remove(id: string): Promise<Result<{ id: string }>> {
     const user = await requireUser();
     if (!user) return { ok: false, error: "Sign in required", status: 401 };
-    try { await ApplicationModel.remove(id, user.id); return { ok: true, data: { id } }; }
+    try {
+      return (await ApplicationModel.remove(id, user.id)) ? { ok: true, data: { id } } : { ok: false, error: "Application not found", status: 404 };
+    }
     catch { return { ok: false, error: "Could not delete application.", status: 500 }; }
   },
 };
