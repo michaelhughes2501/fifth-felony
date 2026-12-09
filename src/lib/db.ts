@@ -50,9 +50,18 @@ export function isDatabaseConfigured(): boolean {
 
 export const DATABASE_NOT_CONFIGURED = "Neon is not configured. Set DATABASE_URL to a PostgreSQL connection string.";
 
+// Neon replacement for the Supabase `handle_new_user` trigger
+// (supabase/migrations/20240520000000_setup_schema.sql). That trigger inserted
+// `profiles(id, full_name)` from the auth user's metadata and left `role` to the
+// column default, which the RBAC migration set to 'resident'. Neon Auth has no
+// trigger into this database, so getCurrentUser() in src/lib/neon-auth.ts calls
+// this once for every signed-in request. It never changes an existing role and
+// only fills in full_name when the profile has none yet.
 export async function ensureProfile(userId: string, fullName?: string | null): Promise<void> {
   await query(
-    "INSERT INTO profiles(id,full_name) VALUES($1,$2) ON CONFLICT(id) DO UPDATE SET full_name=COALESCE(profiles.full_name,EXCLUDED.full_name)",
-    [userId, fullName ?? null],
+    `INSERT INTO profiles(id,full_name,role) VALUES($1,$2,'resident')
+     ON CONFLICT(id) DO UPDATE SET full_name=EXCLUDED.full_name
+     WHERE profiles.full_name IS NULL AND EXCLUDED.full_name IS NOT NULL`,
+    [userId, fullName || null],
   );
 }

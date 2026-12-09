@@ -1,8 +1,8 @@
-import { createClient, isSupabaseConfigured } from "@/lib/supabase-server";
-import { ensureProfile } from "@/lib/db";
+import { getSessionUser } from "@/lib/supabase-server";
 import { ResidentDashboardModel } from "@/models/resident-dashboard.model";
 import type { CheckInStatus,DailyCheckIn,DashboardSummary,Result } from "@/types";
-async function requireUser(){if(!isSupabaseConfigured())return null;const auth=createClient();const{data:{user}}=await auth.auth.getUser();if(user){try{await ensureProfile(user.id,user.user_metadata?.full_name??null);}catch{/* operation handles Neon error */}}return user;}
+// Signed-in user; their profile row is created centrally in getCurrentUser().
+const requireUser=getSessionUser;
 const VALID_STATUSES:CheckInStatus[]=["steady","needs_support","urgent"];
 export const ResidentDashboardController={
  async summary():Promise<Result<DashboardSummary>>{const user=await requireUser();if(!user)return{ok:false,error:"Sign in required",status:401};try{return{ok:true,data:await ResidentDashboardModel.getSummary(user.id)};}catch(e:any){return{ok:false,error:e.message,status:500};}},

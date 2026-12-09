@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
 
     const lastUser = [...messages].reverse().find((m) => m.role === "user");
     const convoId = await getOrCreateConversation(userId, conversationId, lastUser?.content);
-    if (convoId && lastUser) await saveMessage(convoId, "user", lastUser.content);
+    if (convoId && lastUser) await saveMessage(userId, convoId, "user", lastUser.content);
 
     const ctx: ChatContext = { userId, conversationId: convoId, ip };
 

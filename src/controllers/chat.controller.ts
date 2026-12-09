@@ -100,7 +100,7 @@ export const ChatController = {
         meta: { stream: false },
       });
       if (ctx?.conversationId) {
-        await saveMessage(ctx.conversationId, "assistant", reply, result.completionTokens);
+        await saveMessage(ctx.userId, ctx.conversationId, "assistant", reply, result.completionTokens);
       }
 
       return { ok: true, data: { reply } };
@@ -159,7 +159,7 @@ export const ChatController = {
           meta: { stream: true, chars: full.length },
         });
         if (ctx?.conversationId && full) {
-          await saveMessage(ctx.conversationId, "assistant", full);
+          await saveMessage(ctx.userId, ctx.conversationId, "assistant", full);
         }
       },
     });

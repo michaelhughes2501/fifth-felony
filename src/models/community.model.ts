@@ -17,16 +17,17 @@ export const CommunityModel = {
     const row = await queryOne<CommunityPost>("INSERT INTO community_posts(author_id,title,body) VALUES($1,$2,$3) RETURNING *", [authorId,title,body]);
     if (!row) throw new Error("Could not create community post."); return row;
   },
-  async update(id: string, patch: {title?: string;body?: string}, authorId: string): Promise<CommunityPost> {
+  // Returns null when the post does not exist or was written by someone else ("posts update own").
+  async update(id: string, patch: {title?: string;body?: string}, authorId: string): Promise<CommunityPost | null> {
     if (!isDatabaseConfigured()) throw new Error(DATABASE_NOT_CONFIGURED);
     const fields = (["title","body"] as const).filter((key)=>patch[key]!==undefined);
     if (!fields.length) throw new Error("No fields to update.");
     const set = fields.map((key,i)=>`${key}=$${i+3}`).join(",");
-    const row = await queryOne<CommunityPost>(`UPDATE community_posts SET ${set} WHERE id=$1 AND author_id=$2 RETURNING *`,[id,authorId,...fields.map(key=>patch[key])]);
-    if (!row) throw new Error("Community post not found."); return row;
+    return queryOne<CommunityPost>(`UPDATE community_posts SET ${set} WHERE id=$1 AND author_id=$2 RETURNING *`,[id,authorId,...fields.map(key=>patch[key])]);
   },
-  async remove(id: string, authorId: string): Promise<void> {
+  // Returns false when nothing of the author's was deleted ("posts delete own").
+  async remove(id: string, authorId: string): Promise<boolean> {
     if (!isDatabaseConfigured()) throw new Error(DATABASE_NOT_CONFIGURED);
-    await query("DELETE FROM community_posts WHERE id=$1 AND author_id=$2",[id,authorId]);
+    return Boolean(await queryOne<{id: string}>("DELETE FROM community_posts WHERE id=$1 AND author_id=$2 RETURNING id",[id,authorId]));
   },
 };
