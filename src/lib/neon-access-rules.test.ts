@@ -39,6 +39,7 @@ import { GET as listCases, POST as createCase } from "@/app/api/cases/route";
 import { DELETE as deleteCase, PUT as updateCase } from "@/app/api/cases/[id]/route";
 import { GET as getRollCall, POST as postRollCall } from "@/app/api/roll-call/route";
 import { GET as getMentalHealth } from "@/app/api/mental-health/route";
+import { GET as getResidentDashboard } from "@/app/api/resident-dashboard/route";
 import { GET as listApplications, POST as createApplication } from "@/app/api/applications/route";
 import { DELETE as deleteApplication, PATCH as updateApplication } from "@/app/api/applications/[id]/route";
 import { POST as createPost } from "@/app/api/community/route";
@@ -270,5 +271,16 @@ describe("usage logs only record signed-in users", () => {
     await logUsage({ userId: null, feature: "chat", provider: "test", model: "m" });
     await logUsage({ userId: user, feature: "chat", provider: "test", model: "m" });
     expect(await sql("SELECT user_id FROM usage_logs")).toEqual([{ user_id: user }]);
+  });
+});
+
+describe("resident dashboard after a check-in", () => {
+  it("returns the summary with a streak (the driver returns timestamps as Date objects)", async () => {
+    const owner = await existingUser();
+    signInAs(owner);
+    expect((await postRollCall(json("POST", { status: "steady", mood_score: 4 }))).status).toBe(201);
+    const res = await getResidentDashboard();
+    expect(res.status).toBe(200);
+    expect((await res.json()).summary.goodTime.streak).toBe(1);
   });
 });
