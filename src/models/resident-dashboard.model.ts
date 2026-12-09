@@ -4,7 +4,7 @@ const CHECK_IN_POINTS=10;
 function tier(points:number){if(points>=600)return 5;if(points>=350)return 4;if(points>=175)return 3;if(points>=60)return 2;return 1;}
 function today(){const d=new Date();d.setHours(0,0,0,0);return d.toISOString();}
 function week(){const d=new Date(),day=d.getDay();d.setDate(d.getDate()-day+(day===0?-6:1));d.setHours(0,0,0,0);return d.toISOString();}
-function streak(rows:DailyCheckIn[]){const days=new Set(rows.map(r=>r.created_at.slice(0,10)));let n=0;const d=new Date();d.setHours(0,0,0,0);for(let i=0;i<60;i++){if(!days.has(d.toISOString().slice(0,10)))break;n++;d.setDate(d.getDate()-1);}return n;}
+function streak(rows:DailyCheckIn[]){const days=new Set(rows.map(r=>new Date(r.created_at).toISOString().slice(0,10)));let n=0;const d=new Date();d.setHours(0,0,0,0);for(let i=0;i<60;i++){if(!days.has(d.toISOString().slice(0,10)))break;n++;d.setDate(d.getDate()-1);}return n;}
 export const ResidentDashboardModel={
  async getSummary(userId:string):Promise<DashboardSummary>{
   const [check,totalRow,weekRow,events,checks,assignment]=await Promise.all([
