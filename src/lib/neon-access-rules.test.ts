@@ -58,7 +58,8 @@ function loadMigrations(): string {
     .map((name) => readFileSync(join(dir, name), "utf8"))
     .join("\n")
     .replace(/CREATE EXTENSION[^;]*;/gi, "")
-    .replace(/CREATE TABLE IF NOT EXISTS knowledge_docs[\s\S]*?\$\$;\n/, "");
+    // \r?\n: on Windows, git may check the .sql files out with CRLF line endings.
+    .replace(/CREATE TABLE IF NOT EXISTS knowledge_docs[\s\S]*?\$\$;\r?\n/, "");
 }
 
 const sql = async <T = Record<string, unknown>>(text: string, params: unknown[] = []) =>
