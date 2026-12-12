@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { ResourceManager, type FieldDef } from "@/components/ResourceManager";
 import { createClient } from "@/lib/supabase-browser";
+import { ReportsQueue } from "@/components/ReportsQueue";
 
 const jobFields: FieldDef[] = [
   { key: "title", label: "Title", required: true },
@@ -28,7 +29,7 @@ const legalFields: FieldDef[] = [
   { key: "contact", label: "Contact" },
 ];
 
-const TABS = ["jobs", "housing", "legal"] as const;
+const TABS = ["jobs", "housing", "legal", "reports"] as const;
 const PORTAL_ROLES = new Set(["provider", "moderator", "admin", "super_admin"]);
 type Tab = (typeof TABS)[number];
 
@@ -85,7 +86,7 @@ export default function AdminPage() {
       <span className="pill">Provider portal</span>
       <h1 className="mt-4 font-display text-4xl font-semibold text-forest sm:text-5xl">Manage resources</h1>
       <p className="mt-3 max-w-xl font-body text-lg text-ink/70">
-        Add and maintain the jobs, housing, and legal resources members see.
+        Add and maintain the jobs, housing, and legal resources members see, and review community reports.
       </p>
 
       <div className="mt-8 flex gap-2 border-b border-forest/10">
@@ -109,6 +110,7 @@ export default function AdminPage() {
           <ResourceManager endpoint="/api/housing" dataKey="housing" singular="Housing"
             fields={housingFields} display={(r) => r.name} />
         )}
+        {tab === "reports" && <ReportsQueue />}
         {tab === "legal" && (
           <ResourceManager endpoint="/api/legal" dataKey="legal" singular="Legal resource"
             fields={legalFields} display={(r) => r.name} />

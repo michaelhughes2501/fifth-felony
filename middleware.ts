@@ -1,7 +1,7 @@
 import { createNeonAuth } from "@neon/auth/next/server";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED = ["/dashboard", "/admin", "/applications"];
+const PROTECTED = ["/dashboard", "/admin", "/applications", "/account"];
 const authBaseUrl = process.env.NEON_AUTH_BASE_URL;
 const cookieSecret = process.env.NEON_AUTH_COOKIE_SECRET;
 const auth = authBaseUrl && cookieSecret && cookieSecret.length >= 32

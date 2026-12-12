@@ -1,0 +1,18 @@
+{
+  "name": "open-road-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android (Google Play) shell for Open Road. Loads the live site; see MOBILE.md.",
+  "type": "module",
+  "scripts": {
+    "sync": "cap sync android",
+    "app:bundle": "node scripts/android-bundle.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/core": "8.6.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2"
+  }
+}

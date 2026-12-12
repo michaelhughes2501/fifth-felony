@@ -8,7 +8,8 @@ const requireUser = getSessionUser;
 export const CommunityController = {
   async list(): Promise<Result<CommunityPost[]>> {
     try {
-      return { ok: true, data: await CommunityModel.list() };
+      const viewer = await requireUser().catch(() => null);
+      return { ok: true, data: await CommunityModel.list(viewer?.id ?? null) };
     } catch {
       return { ok: false, error: "Could not load community posts.", status: 500 };
     }

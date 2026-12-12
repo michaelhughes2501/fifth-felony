@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase-server";
 import { query, queryOne } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { communityReplySchema, uuidParamSchema, getClientIp } from "@/lib/request-validation";
+import { blockedClause, hiddenClause, isMissingSafetyTable, SafetyModel } from "@/models/safety.model";
 
 type Ctx = { params: Promise<{ id: string }> };
 type Reply = {
@@ -18,13 +19,22 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
   const { id } = await params;
   const parsedId = uuidParamSchema.safeParse(id);
   if (!parsedId.success) return NextResponse.json({ error: "Invalid post id" }, { status: 400 });
-  try {
-    const rows = await query<Reply>(
-      `SELECT r.*, CASE WHEN p.id IS NULL THEN NULL ELSE json_build_object('id',p.id,'full_name',p.full_name) END AS author
+  const select = `SELECT r.*, CASE WHEN p.id IS NULL THEN NULL ELSE json_build_object('id',p.id,'full_name',p.full_name) END AS author
        FROM community_replies r LEFT JOIN profiles p ON p.id=r.author_id
-       WHERE r.post_id=$1 ORDER BY r.created_at`,
-      [parsedId.data],
-    );
+       WHERE r.post_id=$1`;
+  try {
+    const viewer = (await createClient().auth.getUser()).data.user;
+    let rows: Reply[];
+    try {
+      // Leaves out replies between members who blocked each other and replies hidden by reports.
+      rows = await query<Reply>(
+        `${select} AND NOT ${blockedClause("r.author_id", "$2")} AND NOT ${hiddenClause("reply", "r.id")} ORDER BY r.created_at`,
+        [parsedId.data, viewer?.id ?? null],
+      );
+    } catch (error) {
+      if (!isMissingSafetyTable(error)) throw error;
+      rows = await query<Reply>(`${select} ORDER BY r.created_at`, [parsedId.data]);
+    }
     return NextResponse.json(rows);
   } catch {
     return NextResponse.json({ error: "Could not load replies" }, { status: 500 });
@@ -52,6 +62,16 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   catch { return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }); }
   const parsed = communityReplySchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid reply body" }, { status: 400 });
+
+  try {
+    const target = await queryOne<{ author_id: string | null }>("SELECT author_id FROM community_posts WHERE id=$1", [parsedId.data]);
+    if (!target) return NextResponse.json({ error: "Post not found" }, { status: 404 });
+    if (target.author_id && await SafetyModel.isBlockedEitherWay(user.id, target.author_id)) {
+      return NextResponse.json({ error: "You can't reply to this member." }, { status: 403 });
+    }
+  } catch {
+    return NextResponse.json({ error: "Could not save reply" }, { status: 500 });
+  }
 
   try {
     const row = await queryOne<Reply>(

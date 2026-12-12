@@ -96,3 +96,17 @@ export const legalCaseInputSchema = z.object({
   notes: z.string().trim().max(2_000).transform((v) => v.replace(/<[^>]*>/g, "").trim()).nullable().optional(),
 }).strict();
 export type LegalCaseInput = z.infer<typeof legalCaseInputSchema>;
+
+export const REPORT_REASONS = ["spam", "harassment", "hate", "sexual", "child_safety", "violence", "self_harm", "scam", "other"] as const;
+export const reportCreateSchema = z.object({
+  target_type: z.enum(["post", "reply", "user"]),
+  target_id: z.string().uuid(),
+  reason: z.enum(REPORT_REASONS),
+  details: z.string().trim().max(2_000).optional(),
+}).strict();
+export const reportReviewSchema = z.object({
+  status: z.enum(["actioned", "dismissed"]),
+  remove_content: z.boolean().optional(),
+}).strict();
+export const blockCreateSchema = z.object({ user_id: z.string().uuid() }).strict();
+export const accountDeleteSchema = z.object({ confirm: z.literal("DELETE") }).strict();

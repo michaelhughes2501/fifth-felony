@@ -1,0 +1,15 @@
+{
+  "appId": "com.feloniousapps.openroad",
+  "appName": "Open Road",
+  "webDir": "www",
+  "server": {
+    "url": "https://fifth-felony.vercel.app",
+    "androidScheme": "https",
+    "cleartext": false,
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

@@ -37,6 +37,11 @@ export async function provisionProfile(user: AppUser): Promise<void> {
   provisionedProfiles.add(user.id);
 }
 
+// After an account is deleted, its profile row must be recreated if the same sign-in comes back.
+export function forgetProvisionedProfile(userId: string): void {
+  provisionedProfiles.delete(userId);
+}
+
 // Test hook: forget which profiles were provisioned.
 export function resetProvisionedProfiles(): void {
   provisionedProfiles.clear();

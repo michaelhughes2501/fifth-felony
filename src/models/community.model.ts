@@ -1,12 +1,24 @@
 import { query, queryOne, DATABASE_NOT_CONFIGURED, isDatabaseConfigured } from "@/lib/db";
 import type { CommunityPost } from "@/types";
+import { blockedClause, hiddenClause, isMissingSafetyTable } from "@/models/safety.model";
 type PostRow = CommunityPost & { author_name: string | null };
 const SELECT_POST = `SELECT p.id,p.title,p.body,p.created_at,p.author_id,pr.full_name AS author_name FROM community_posts p LEFT JOIN profiles pr ON pr.id=p.author_id`;
 function post(row: PostRow): CommunityPost { const { author_name, ...data } = row; return { ...data, profiles: { full_name: author_name } }; }
 export const CommunityModel = {
-  async list(): Promise<CommunityPost[]> {
+  // Leaves out posts by members the viewer has blocked (or who blocked the viewer) and posts
+  // hidden by reports until a moderator reviews them.
+  async list(viewerId: string | null = null): Promise<CommunityPost[]> {
     if (!isDatabaseConfigured()) return [];
-    return (await query<PostRow>(`${SELECT_POST} ORDER BY p.created_at DESC LIMIT 50`)).map(post);
+    try {
+      return (await query<PostRow>(
+        `${SELECT_POST} WHERE NOT ${blockedClause("p.author_id", "$1")} AND NOT ${hiddenClause("post", "p.id")}
+         ORDER BY p.created_at DESC LIMIT 50`,
+        [viewerId],
+      )).map(post);
+    } catch (error) {
+      if (!isMissingSafetyTable(error)) throw error;
+      return (await query<PostRow>(`${SELECT_POST} ORDER BY p.created_at DESC LIMIT 50`)).map(post);
+    }
   },
   async get(id: string): Promise<CommunityPost | null> {
     if (!isDatabaseConfigured()) return null;
