@@ -17,8 +17,13 @@ function run(cmd, args, cwd) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
+// Both values reach a shell on Windows, so allow only digits (and dots or dashes in the name).
 if (!/^\d+$/.test(versionCode)) {
   console.error(`versionCode must be a whole number, got "${versionCode}"`);
+  process.exit(1);
+}
+if (!/^\d+(\.\d+){0,3}(-[0-9A-Za-z.]+)?$/.test(versionName)) {
+  console.error(`versionName must look like 1.0.0, got "${versionName}"`);
   process.exit(1);
 }
 if (!existsSync(path.join(android, "keystore.properties"))) {
