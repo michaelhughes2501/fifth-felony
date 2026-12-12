@@ -37,6 +37,7 @@
   ],
   "exclude": [
     "node_modules",
-    "defunct_apps"
+    "defunct_apps",
+    "android-app"
   ]
 }

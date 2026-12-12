@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase-browser";
+import { SafetyActions } from "@/components/SafetyActions";
 
 interface Reply {
   id: string;
@@ -12,13 +13,14 @@ interface Reply {
 
 interface Post {
   id: string;
+  author_id: string | null;
   title: string;
   body: string;
   created_at: string;
   profiles?: { full_name: string | null } | null;
 }
 
-function ReplySection({ postId, signedIn }: { postId: string; signedIn: boolean }) {
+function ReplySection({ postId, signedIn, viewerId, onBlocked }: { postId: string; signedIn: boolean; viewerId: string | null; onBlocked: (id: string) => void }) {
   const [replies, setReplies] = useState<Reply[]>([]);
   const [open, setOpen] = useState(false);
   const [replyBody, setReplyBody] = useState("");
@@ -76,6 +78,14 @@ function ReplySection({ postId, signedIn }: { postId: string; signedIn: boolean 
                 <p className="mt-1 font-body text-xs text-ink/45">
                   {r.author?.full_name || "A member"} · {new Date(r.created_at).toLocaleDateString()}
                 </p>
+                <SafetyActions
+                  targetType="reply"
+                  targetId={r.id}
+                  authorId={r.author?.id ?? null}
+                  authorName={r.author?.full_name ?? null}
+                  viewerId={viewerId}
+                  onBlocked={(id) => { setReplies((list) => list.filter((x) => x.author?.id !== id)); onBlocked(id); }}
+                />
               </div>
             ))
           )}
@@ -107,6 +117,7 @@ function ReplySection({ postId, signedIn }: { postId: string; signedIn: boolean 
 export default function CommunityPage() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [signedIn, setSignedIn] = useState(false);
+  const [viewerId, setViewerId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
@@ -122,9 +133,16 @@ export default function CommunityPage() {
   }
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setSignedIn(!!data.user));
+    supabase.auth.getUser().then(({ data }) => {
+      setSignedIn(!!data.user);
+      setViewerId(data.user?.id ?? null);
+    });
     load();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function hideAuthor(authorId: string) {
+    setPosts((list) => list.filter((post) => post.author_id !== authorId));
+  }
 
   async function submit() {
     setError("");
@@ -166,7 +184,15 @@ export default function CommunityPage() {
                 <p className="mt-4 font-body text-xs text-ink/45">
                   {p.profiles?.full_name || "A member"} · {new Date(p.created_at).toLocaleDateString()}
                 </p>
-                <ReplySection postId={p.id} signedIn={signedIn} />
+                <SafetyActions
+                  targetType="post"
+                  targetId={p.id}
+                  authorId={p.author_id}
+                  authorName={p.profiles?.full_name ?? null}
+                  viewerId={viewerId}
+                  onBlocked={hideAuthor}
+                />
+                <ReplySection postId={p.id} signedIn={signedIn} viewerId={viewerId} onBlocked={hideAuthor} />
               </article>
             ))
           )}
@@ -182,6 +208,10 @@ export default function CommunityPage() {
                 value={body} onChange={(e) => setBody(e.target.value)} />
               {error && <p className="mt-2 font-body text-sm text-clay">{error}</p>}
               <button className="btn-primary mt-3 w-full" onClick={submit}>Post</button>
+              <p className="mt-3 font-body text-xs text-ink/50">
+                Posts follow the <Link href="/terms#community-rules" className="underline hover:text-forest">community rules</Link>.
+                Report anything that breaks them.
+              </p>
             </div>
           ) : (
             <div className="card bg-forest text-cream">

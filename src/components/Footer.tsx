@@ -30,6 +30,13 @@ export function Footer() {
           </p>
         </div>
       </div>
+      <div className="container-edge flex flex-wrap justify-center gap-x-6 gap-y-2 border-t border-cream/10 py-5 font-body text-xs text-cream/70">
+        <Link href="/privacy" className="hover:text-clay">Privacy</Link>
+        <Link href="/terms" className="hover:text-clay">Terms &amp; community rules</Link>
+        <Link href="/child-safety" className="hover:text-clay">Child safety</Link>
+        <Link href="/delete-account" className="hover:text-clay">Delete account</Link>
+        <a href="mailto:michaelhughes2501@gmail.com" className="hover:text-clay">Contact</a>
+      </div>
       <div className="border-t border-cream/10 py-5 text-center font-body text-xs text-cream/50">
         © {new Date().getFullYear()} Open Road. This platform offers resources, not legal or medical advice.
       </div>

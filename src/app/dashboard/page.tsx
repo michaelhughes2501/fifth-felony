@@ -28,6 +28,7 @@ export default async function DashboardPage() {
     { href: "/legal", label: "Law Library", desc: "Expungement and rights support" },
     { href: "/assistant", label: "The Clerk", desc: "Get unstuck, any time" },
     { href: "/admin", label: "Warden's Office", desc: "Manage supervised resources" },
+    { href: "/account", label: "Account", desc: "Blocked members and account deletion" },
   ];
 
   return (

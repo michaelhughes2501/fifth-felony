@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase-browser";
 
 export default function LoginPage() {
@@ -10,6 +11,7 @@ export default function LoginPage() {
   const [fullName, setFullName] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const router = useRouter();
   const supabase = createClient();
 
@@ -18,6 +20,7 @@ export default function LoginPage() {
     setMsg("");
     try {
       if (mode === "signup") {
+        if (!agreed) throw new Error("Please confirm you're 18 or older and agree to the Terms and Community Rules.");
         const { error } = await supabase.auth.signUp({ email, password, options: { data: { name: fullName.trim() } } });
         if (error) throw error;
         setMsg("Check your email to confirm your account, then sign in.");
@@ -60,9 +63,20 @@ export default function LoginPage() {
               onKeyDown={(e) => e.key === "Enter" && submit()} />
           </div>
 
+          {mode === "signup" && (
+            <label className="mt-4 flex items-start gap-3 font-body text-sm text-ink/70">
+              <input type="checkbox" className="mt-1 h-4 w-4 accent-forest" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+              <span>
+                I&apos;m 18 or older and I agree to the{" "}
+                <Link href="/terms" className="underline hover:text-forest">Terms and Community Rules</Link> and the{" "}
+                <Link href="/privacy" className="underline hover:text-forest">Privacy Policy</Link>.
+              </span>
+            </label>
+          )}
+
           {msg && <p className="mt-3 font-body text-sm text-clay">{msg}</p>}
 
-          <button className="btn-primary mt-5 w-full" onClick={submit} disabled={busy}>
+          <button className="btn-primary mt-5 w-full" onClick={submit} disabled={busy || (mode === "signup" && !agreed)}>
             {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Sign up"}
           </button>
 
