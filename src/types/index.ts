@@ -9,6 +9,8 @@ export interface Job {
   fair_chance: boolean;
   apply_url: string | null;
   created_at: string;
+  // Set on listings from the optional partner feed (src/lib/jobs-api.ts); they can't be saved.
+  source?: "external";
 }
 
 export interface Housing {

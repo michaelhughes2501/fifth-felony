@@ -49,4 +49,26 @@ export const CommunityController = {
       return { ok: false, error: "Could not delete community post.", status: 500 };
     }
   },
+
+  // One post, for the single-post page (/community/[id]). Public, like the list.
+  async get(id: string): Promise<Result<CommunityPost>> {
+    try {
+      const post = await CommunityModel.get(id);
+      return post ? { ok: true, data: post } : { ok: false, error: "Community post not found", status: 404 };
+    } catch {
+      return { ok: false, error: "Could not load community post.", status: 500 };
+    }
+  },
+
+  async removeReply(postId: string, replyId: string): Promise<Result<{ id: string }>> {
+    const user = await requireUser();
+    if (!user) return { ok: false, error: "Sign in required", status: 401 };
+    try {
+      return (await CommunityModel.removeReply(postId, replyId, user.id))
+        ? { ok: true, data: { id: replyId } }
+        : { ok: false, error: "Reply not found", status: 404 };
+    } catch {
+      return { ok: false, error: "Could not delete reply.", status: 500 };
+    }
+  },
 };

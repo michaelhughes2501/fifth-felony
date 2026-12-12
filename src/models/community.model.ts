@@ -30,4 +30,9 @@ export const CommunityModel = {
     if (!isDatabaseConfigured()) throw new Error(DATABASE_NOT_CONFIGURED);
     return Boolean(await queryOne<{id: string}>("DELETE FROM community_posts WHERE id=$1 AND author_id=$2 RETURNING id",[id,authorId]));
   },
+  // Deletes a reply on the given post only when the author wrote it ("replies delete own").
+  async removeReply(postId: string, replyId: string, authorId: string): Promise<boolean> {
+    if (!isDatabaseConfigured()) throw new Error(DATABASE_NOT_CONFIGURED);
+    return Boolean(await queryOne<{id: string}>("DELETE FROM community_replies WHERE id=$1 AND post_id=$2 AND author_id=$3 RETURNING id",[replyId,postId,authorId]));
+  },
 };

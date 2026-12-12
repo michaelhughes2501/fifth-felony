@@ -4,6 +4,15 @@ import { NextResponse } from "next/server";
 
 type Ctx = { params: Promise<{ id: string }> };
 
+// One post, for the single-post page. Its replies come from ./replies.
+export async function GET(_req: Request, { params }: Ctx) {
+  const { id } = await params;
+  const parsedId = uuidParamSchema.safeParse(id);
+  if (!parsedId.success) return NextResponse.json({ error: "Invalid post id" }, { status: 400 });
+  const result = await CommunityController.get(parsedId.data);
+  return result.ok ? NextResponse.json({ post: result.data }) : NextResponse.json({ error: result.error }, { status: result.status });
+}
+
 export async function PATCH(req: Request, { params }: Ctx) {
   const { id } = await params;
   const parsedId = uuidParamSchema.safeParse(id);

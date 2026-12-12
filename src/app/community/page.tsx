@@ -161,7 +161,9 @@ export default function CommunityPage() {
           ) : (
             posts.map((p) => (
               <article key={p.id} className="card">
-                <h3 className="font-display text-xl font-semibold text-forest">{p.title}</h3>
+                <h3 className="font-display text-xl font-semibold text-forest">
+                  <Link href={`/community/${p.id}`} className="hover:underline">{p.title}</Link>
+                </h3>
                 <p className="mt-2 font-body text-sm leading-relaxed text-ink/75 whitespace-pre-wrap">{p.body}</p>
                 <p className="mt-4 font-body text-xs text-ink/45">
                   {p.profiles?.full_name || "A member"} · {new Date(p.created_at).toLocaleDateString()}
