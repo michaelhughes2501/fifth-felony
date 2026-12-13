@@ -5,20 +5,21 @@
 export type SearchHit = { id: string; title: string; subtitle: string; detail: string; tag: string };
 export type SearchGroup = { key: "jobs" | "housing" | "legal"; label: string; href: string; hits: SearchHit[]; failed: boolean };
 
-type Fetcher = (url: string) => Promise<{ ok: boolean; json: () => Promise<any> }>;
+type Row = Record<string, unknown>;
+type Fetcher = (url: string) => Promise<{ ok: boolean; json: () => Promise<unknown> }>;
 
 const SECTIONS = [
   {
     key: "jobs" as const, label: "Jobs", href: "/jobs", endpoint: "/api/jobs", dataKey: "jobs",
-    map: (j: any): SearchHit => ({ id: String(j.id), title: str(j.title), subtitle: [str(j.company), str(j.location)].filter(Boolean).join(" · "), detail: str(j.description), tag: str(j.type ?? j.job_type) }),
+    map: (j: Row): SearchHit => ({ id: String(j.id), title: str(j.title), subtitle: [str(j.company), str(j.location)].filter(Boolean).join(" · "), detail: str(j.description), tag: str(j.type ?? j.job_type) }),
   },
   {
     key: "housing" as const, label: "Housing", href: "/housing", endpoint: "/api/housing", dataKey: "housing",
-    map: (h: any): SearchHit => ({ id: String(h.id), title: str(h.name), subtitle: str(h.location), detail: str(h.description), tag: str(h.type) }),
+    map: (h: Row): SearchHit => ({ id: String(h.id), title: str(h.name), subtitle: str(h.location), detail: str(h.description), tag: str(h.type) }),
   },
   {
     key: "legal" as const, label: "Legal aid", href: "/legal", endpoint: "/api/legal", dataKey: "legal",
-    map: (r: any): SearchHit => ({ id: String(r.id), title: str(r.name), subtitle: str(r.location), detail: str(r.description), tag: str(r.category) }),
+    map: (r: Row): SearchHit => ({ id: String(r.id), title: str(r.name), subtitle: str(r.location), detail: str(r.description), tag: str(r.category) }),
   },
 ];
 
@@ -41,8 +42,9 @@ export async function searchAll(q: string, fetcher: Fetcher): Promise<SearchGrou
       try {
         const res = await fetcher(`${s.endpoint}?q=${encodeURIComponent(query)}`);
         if (!res.ok) throw new Error(String(res.ok));
-        const body = await res.json();
-        const rows: any[] = Array.isArray(body?.[s.dataKey]) ? body[s.dataKey] : [];
+        const body = (await res.json()) as Record<string, unknown> | null;
+        const list = body?.[s.dataKey];
+        const rows: Row[] = Array.isArray(list) ? (list as Row[]) : [];
         return { key: s.key, label: s.label, href: s.href, hits: rows.slice(0, MAX_PER_SECTION).map(s.map), failed: false };
       } catch {
         return { key: s.key, label: s.label, href: s.href, hits: [], failed: true };

@@ -26,7 +26,7 @@ export default function SearchPage() {
     const initial = new URLSearchParams(window.location.search).get("q") ?? "";
     if (initial) {
       setQ(initial);
-      run(initial);
+      void run(initial);
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -46,7 +46,7 @@ export default function SearchPage() {
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
-          run(q);
+          void run(q);
         }}
       >
         <input
