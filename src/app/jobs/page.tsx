@@ -77,7 +77,12 @@ export default function JobsPage() {
         ) : (
           jobs.map((job) => (
             <div key={job.id} className="card flex flex-col">
-              {job.fair_chance && <span className="pill mb-3 w-fit">Fair chance</span>}
+              {(job.fair_chance || job.source === "external") && (
+                <div className="mb-3 flex flex-wrap gap-2">
+                  {job.fair_chance && <span className="pill w-fit">Fair chance</span>}
+                  {job.source === "external" && <span className="pill w-fit">Partner listing</span>}
+                </div>
+              )}
               <h3 className="font-display text-xl font-semibold text-forest">{job.title}</h3>
               <p className="mt-1 font-body text-sm font-semibold text-ink/80">{job.company}</p>
               <p className="font-body text-sm text-ink/55">{job.location}</p>
@@ -89,13 +94,16 @@ export default function JobsPage() {
                     Apply →
                   </a>
                 )}
-                <button
-                  onClick={() => save(job.id)}
-                  disabled={saving === job.id}
-                  className="ml-auto rounded-full border border-forest/25 px-4 py-1.5 font-body text-xs font-semibold text-forest transition hover:bg-forest hover:text-cream disabled:opacity-50"
-                >
-                  {saving === job.id ? "Saving…" : "＋ Save"}
-                </button>
+                {/* Partner listings live on the partner's site, so only database jobs can be saved. */}
+                {job.source !== "external" && (
+                  <button
+                    onClick={() => save(job.id)}
+                    disabled={saving === job.id}
+                    className="ml-auto rounded-full border border-forest/25 px-4 py-1.5 font-body text-xs font-semibold text-forest transition hover:bg-forest hover:text-cream disabled:opacity-50"
+                  >
+                    {saving === job.id ? "Saving…" : "＋ Save"}
+                  </button>
+                )}
               </div>
             </div>
           ))
