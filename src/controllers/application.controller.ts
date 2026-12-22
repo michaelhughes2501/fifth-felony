@@ -22,7 +22,12 @@ export const ApplicationController = {
     if (!user) return { ok: false, error: "Sign in required", status: 401 };
     if (!jobId) return { ok: false, error: "job_id required", status: 400 };
     try { return { ok: true, data: await ApplicationModel.create(user.id, jobId) }; }
-    catch { return { ok: false, error: "Could not create application.", status: 500 }; }
+    catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "23505") {
+        return { ok: false, error: "You have already applied to this job.", status: 409 };
+      }
+      return { ok: false, error: "Could not create application.", status: 500 };
+    }
   },
   async updateStatus(id: string, status: JobApplication["status"]): Promise<Result<JobApplication>> {
     const user = await requireUser();

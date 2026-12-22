@@ -2,7 +2,7 @@ import { ChatController, type ChatContext } from "@/controllers/chat.controller"
 import { NextResponse, type NextRequest } from "next/server";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase-server";
-import { getOrCreateConversation, saveMessage } from "@/lib/conversations";
+import { getOrCreateConversation, listMessages, saveMessage } from "@/lib/conversations";
 import { chatRequestSchema, getClientIp } from "@/lib/request-validation";
 import { z } from "zod";
 
@@ -35,11 +35,15 @@ export async function POST(req: NextRequest) {
     const lastUser = [...messages].reverse().find((m) => m.role === "user");
     const convoId = await getOrCreateConversation(userId, conversationId, lastUser?.content);
     if (convoId && lastUser) await saveMessage(userId, convoId, "user", lastUser.content);
+    const storedMessages = convoId ? await listMessages(userId, convoId) : [];
+    const chatMessages = storedMessages.length
+      ? storedMessages.map(({ role, content }) => ({ role, content }))
+      : messages;
 
     const ctx: ChatContext = { userId, conversationId: convoId, ip };
 
     if (stream) {
-      const responseBody = await ChatController.respondStream(messages, ctx);
+      const responseBody = await ChatController.respondStream(chatMessages, ctx);
       return new Response(responseBody, {
         headers: {
           "Content-Type": "text/plain; charset=utf-8",
@@ -49,7 +53,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const result = await ChatController.respond(messages, ctx);
+    const result = await ChatController.respond(chatMessages, ctx);
     if (!result.ok) {
       // Never expose provider/database exception details to clients.
       return NextResponse.json(

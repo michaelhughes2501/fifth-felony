@@ -46,7 +46,8 @@ function loadMigrations(): string {
     .map((name) => readFileSync(join(dir, name), "utf8"))
     .join("\n")
     .replace(/CREATE EXTENSION[^;]*;/gi, "")
-    .replace(/CREATE TABLE IF NOT EXISTS knowledge_docs[\s\S]*?\$\$;\n/, "");
+    // PGlite does not bundle pgvector; the knowledge table and function are unrelated to these tests.
+    .replace(/CREATE TABLE IF NOT EXISTS knowledge_docs[\s\S]*?\$\$;\r?\n/, "");
 }
 
 const sql = async <T = Record<string, unknown>>(text: string, params: unknown[] = []) =>

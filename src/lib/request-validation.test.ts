@@ -21,6 +21,8 @@ describe("Neon API request schemas", () => {
 
   it("requires valid, nonempty resource updates", () => {
     expect(housingPatchSchema.safeParse({}).success).toBe(false);
+    expect(housingInputSchema.safeParse({ name: "   " }).success).toBe(false);
+    expect(legalInputSchema.safeParse({ name: " \t " }).success).toBe(false);
     expect(housingPatchSchema.safeParse({ type: "invalid" }).success).toBe(false);
     expect(legalPatchSchema.safeParse({ name: "Aid", extra: true }).success).toBe(false);
     expect(updateJobSchema.safeParse({}).success).toBe(false);

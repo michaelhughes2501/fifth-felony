@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "511233376012",
+    "project_id": "openroad-reentry",
+    "storage_bucket": "openroad-reentry.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:511233376012:android:77fa3dde13410e7f70d329",
+        "android_client_info": {
+          "package_name": "com.feloniousapps.openroad"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDCb_60y46fV8ay_Q1s9S1VWKAuWaQMuN4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

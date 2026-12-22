@@ -20,6 +20,7 @@ export default function AssistantPage() {
   ]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [conversationId, setConversationId] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -41,9 +42,11 @@ export default function AssistantPage() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: requestMessages }),
+        body: JSON.stringify({ messages: requestMessages, ...(conversationId ? { conversationId } : {}) }),
       });
       const json = await res.json();
+      if (!res.ok) throw new Error("Chat request failed");
+      if (typeof json.conversationId === "string") setConversationId(json.conversationId);
       setMessages([...next, { role: "assistant", content: json.reply ?? "Sorry, try again." }]);
     } catch {
       setMessages([...next, { role: "assistant", content: "I'm having trouble connecting right now. Please try again in a moment." }]);

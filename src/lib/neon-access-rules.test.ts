@@ -134,8 +134,10 @@ describe("profile creation (replaces the handle_new_user trigger)", () => {
     signInAs(randomUUID());
     expect((await createPost(json("POST", { title: "Hello", body: "First post" }))).status).toBe(201);
 
-    signInAs(randomUUID());
+    const applicant = await existingUser();
+    signInAs(applicant);
     expect((await createApplication(json("POST", { job_id: job.id }))).status).toBe(201);
+    expect((await createApplication(json("POST", { job_id: job.id }))).status).toBe(409);
   });
 
   it("never changes an existing user's role or name", async () => {

@@ -65,6 +65,14 @@ export function ResourceManager({
   }
 
   async function submit() {
+    const missingRequired = fields.find((field) =>
+      field.required && (typeof form[field.key] !== "string" || !form[field.key].trim())
+    );
+    if (missingRequired) {
+      toast(`${missingRequired.label} is required`, "error");
+      return;
+    }
+
     setBusy(true);
     try {
       const isNew = editing?.id === "__new__";
@@ -129,7 +137,7 @@ export function ResourceManager({
                 <div key={f.key}>
                   <label className="mb-1 block font-body text-sm font-semibold text-ink/70">{f.label}</label>
                   {f.type === "textarea" ? (
-                    <textarea className="field min-h-24" value={form[f.key] ?? ""}
+                    <textarea className="field min-h-24" value={form[f.key] ?? ""} required={f.required}
                       onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />
                   ) : f.type === "checkbox" ? (
                     <label className="flex items-center gap-2 font-body text-sm text-ink/80">
@@ -144,7 +152,7 @@ export function ResourceManager({
                       {f.options?.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
                   ) : (
-                    <input className="field" value={form[f.key] ?? ""}
+                    <input className="field" value={form[f.key] ?? ""} required={f.required}
                       onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />
                   )}
                 </div>
