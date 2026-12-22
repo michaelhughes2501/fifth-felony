@@ -11,6 +11,7 @@ const links = [
   { href: "/tools", label: "Tools" },
   { href: "/cases", label: "My Cases" },
   { href: "/community", label: "Community" },
+  { href: "/search", label: "Search" },
 ];
 
 export function Nav() {

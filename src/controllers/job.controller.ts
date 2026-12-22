@@ -1,11 +1,15 @@
 import { JobModel } from "@/models/job.model";
 import { requireRole } from "@/lib/rbac";
+import { fetchExternalJobs } from "@/lib/jobs-api";
 import type { Job, Result } from "@/types";
 
 export const JobController = {
   async list(q?: string): Promise<Result<Job[]>> {
     try {
-      return { ok: true, data: await JobModel.list(q) };
+      // Database listings first, then the optional partner feed (src/lib/jobs-api.ts).
+      // The feed returns [] when it is not configured or fails, so it never breaks search.
+      const [dbJobs, externalJobs] = await Promise.all([JobModel.list(q), fetchExternalJobs(q)]);
+      return { ok: true, data: [...dbJobs, ...externalJobs] };
     } catch {
       return { ok: false, error: "Could not load jobs.", status: 500 };
     }
