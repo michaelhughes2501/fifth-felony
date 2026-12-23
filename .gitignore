@@ -15,3 +15,6 @@ daily-code-check-*.md
 
 # Gateway key store (holds the generated admin token and key hashes)
 data/
+
+# Firebase Android config (owner-placed, never commit)
+**/google-services.json

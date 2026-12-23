@@ -19,7 +19,11 @@ If the site moves to a custom domain, change `server.url` in
 1. The site must be reachable without a Vercel sign-in. In Vercel, project
    `fifth-felony` > Settings > Deployment Protection, the production domain
    has to be public (Standard Protection leaves production public).
-2. Put the upload key in `android/`: copy `open-road-upload.jks` and
+2. For Crashlytics/Analytics, download `google-services.json` for package
+   `com.feloniousapps.openroad` from the clean Firebase project
+   `oakwood-feloniousapps` and place it in `android/app/`. It is git-ignored;
+   never commit it. Without it the build simply has no Firebase.
+3. Put the upload key in `android/`: copy `open-road-upload.jks` and
    `open-road-keystore.properties` (renamed to `keystore.properties`) from the
    android-signing folder. Both are git-ignored; never commit them.
 

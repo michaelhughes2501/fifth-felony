@@ -1,21 +1,26 @@
 # Observability, monetization & BigQuery — Open Road (Fifth Felony) (Dec 15, 2026)
 
 ## Crashlytics + Google Analytics (wired repo-side, env/config-gated)
-- Android: `android/app/build.gradle` applies google-services + Crashlytics
+- Android: `android-app/android/app/build.gradle` applies google-services + Crashlytics
   plugins and Firebase Crashlytics/Analytics deps ONLY if
-  `android/app/google-services.json` exists. Without it the build is unchanged.
+  `android-app/android/app/google-services.json` exists. Without it the build is unchanged.
 - Web: `initTelemetry()` loads the GA4 tag only if `VITE_GA_MEASUREMENT_ID`
   is set at build time. Off by default. Pageviews only; never send crisis,
   health, legal, message or other sensitive content as events.
-- No Firebase before this pass. Vercel hosting (verified live), Neon DB/Auth (env names DATABASE_URL, NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET), Render not used. Web GA4 route: GA4 web stream tag via NEXT_PUBLIC_GA_MEASUREMENT_ID (Next.js), not Firebase web SDK, because the site has no Firebase; native Firebase Analytics only for the Android shell crash/usage.
+- Firebase Auth/Firestore Android deps were unused (no code references) and
+  were removed; sign-in/data stay on Neon. No Firebase before this pass. Vercel hosting (verified live), Neon DB/Auth (env names DATABASE_URL, NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET), Render not used. Web GA4 route: GA4 web stream tag via NEXT_PUBLIC_GA_MEASUREMENT_ID (Next.js), not Firebase web SDK, because the site has no Firebase; native Firebase Analytics only for the Android shell crash/usage.
 
 ### Owner console steps (exact)
-1. Firebase console > create/select the shared FeloniousApps project (one
-   project for the batch, separate Android app per package id is recommended:
-   shared BigQuery/GA4 reporting, per-app crash separation).
+1. Firebase console > select the clean shared project `oakwood-feloniousapps`
+   (one project for the batch, separate Android app per package id:
+   shared BigQuery/GA4 reporting, per-app crash separation). Do not use the
+   old project behind the google-services.json committed in Dec 2026; that
+   file was removed from the repo and its client key must be restricted in
+   Google Cloud (history still contains it).
 2. Add Android app with package id `com.feloniousapps.openroad`; register upload-key SHA-1 and,
    after first upload, Play app-signing SHA-1 (Play Console > App integrity).
-3. Download `google-services.json` into `android/app/` (gitignored, never commit).
+3. Download `google-services.json` into `android-app/android/app/`
+   (gitignored, never commit).
 4. Enable Crashlytics in the Firebase console for the app; build a release
    AAB, install it, force a test crash, confirm it appears in Crashlytics.
 5. GA4: Firebase Analytics auto-creates/links a GA4 property; for the website
