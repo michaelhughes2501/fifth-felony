@@ -19,7 +19,11 @@ If the site moves to a custom domain, change `server.url` in
 1. The site must be reachable without a Vercel sign-in. In Vercel, project
    `fifth-felony` > Settings > Deployment Protection, the production domain
    has to be public (Standard Protection leaves production public).
-2. Put the upload key in `android/`: copy `open-road-upload.jks` and
+2. For Crashlytics/Analytics, download `google-services.json` for package
+   `com.feloniousapps.openroad` from the clean Firebase project
+   `oakwood-feloniousapps` and place it in `android/app/`. It is git-ignored;
+   never commit it. Without it the build simply has no Firebase.
+3. Put the upload key in `android/`: copy `open-road-upload.jks` and
    `open-road-keystore.properties` (renamed to `keystore.properties`) from the
    android-signing folder. Both are git-ignored; never commit them.
 
@@ -44,3 +48,17 @@ Bundle: `android-app\android\app\build\outputs\bundle\release\app-release.aab`
 - User-generated content: posts and replies have Report and Block; moderators
   review reports in /admin > reports; items with 3 open reports are hidden.
 - Target audience: 18+.
+
+## Ads, push and the remote-URL shell
+
+- **No ads, no push.** The app bundles no AdMob SDK (no app ID, no
+  advertising-ID permission) and no Firebase Messaging (no notification
+  permission, no device tokens). Play declarations: ads = No; Data safety
+  has no advertising ID and no push token. Scaffolding and the exact
+  enable steps are in `../OBSERVABILITY.md` (Ads / Messaging & push);
+  setting `ADMOB_APP_ID` fails the build on purpose until then.
+- **Remote-URL risk:** this shell loads the live site, so Play
+  minimum-functionality/webview scrutiny applies and site changes reach
+  the app without a new upload or review. Keep the listing matched to the
+  live site, keep the offline 911/988 page working, and bundle the web
+  build into the shell before adding native ads or push.

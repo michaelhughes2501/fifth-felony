@@ -9,6 +9,26 @@ if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
 }
 
+// Firebase Crashlytics + Analytics for the clean oakwood-feloniousapps project
+// (package com.feloniousapps.openroad), gated on the owner-placed
+// google-services.json in this folder. That file is gitignored and must never
+// be committed; without it no Firebase plugin or dependency is applied and
+// the build is unchanged. Plugin classpaths are in ../build.gradle.
+// AdMob is NOT bundled: no ads SDK, no APPLICATION_ID meta-data, no
+// advertising-ID permission, and the privacy policy says the app shows no
+// ads. Setting ADMOB_APP_ID (env or -PadmobAppId) therefore fails the build
+// on purpose — enabling ads must land the SDK, the UMP consent flow, the
+// privacy-policy update and the Play ads/Data-safety declarations together
+// in one PC-verified change (see ../../OBSERVABILITY.md), never half-way.
+def admobAppId = (project.findProperty('admobAppId') ?: System.getenv('ADMOB_APP_ID') ?: '').toString().trim()
+if (!admobAppId.isEmpty()) {
+    throw new GradleException('ADMOB_APP_ID is set but the AdMob SDK/UMP flow is not bundled. ' +
+        'Unset it, or land ads end-to-end first (OBSERVABILITY.md > Ads).')
+}
+
+def googleServicesFile = file('google-services.json')
+def hasGoogleServices = googleServicesFile.exists() && googleServicesFile.text.trim().length() > 0
+
 android {
     namespace = "com.feloniousapps.openroad"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -55,9 +75,11 @@ repositories {
 }
 
 dependencies {
-    implementation platform('com.google.firebase:firebase-bom:35.2.0')
-    implementation 'com.google.firebase:firebase-auth'
-    implementation 'com.google.firebase:firebase-firestore'
+    if (hasGoogleServices) {
+        implementation platform('com.google.firebase:firebase-bom:35.2.0')
+        implementation 'com.google.firebase:firebase-crashlytics'
+        implementation 'com.google.firebase:firebase-analytics'
+    }
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
@@ -71,11 +93,9 @@ dependencies {
 
 apply from: 'capacitor.build.gradle'
 
-try {
-    def servicesJSON = file('google-services.json')
-    if (servicesJSON.text) {
-        apply plugin: 'com.google.gms.google-services'
-    }
-} catch(Exception e) {
-    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+if (hasGoogleServices) {
+    apply plugin: 'com.google.gms.google-services'
+    apply plugin: 'com.google.firebase.crashlytics'
+} else {
+    logger.info("google-services.json not found or empty, Firebase Crashlytics/Analytics not applied")
 }
