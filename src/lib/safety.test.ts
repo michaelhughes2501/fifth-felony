@@ -28,6 +28,7 @@ vi.mock("@neon/auth/next/server", () => ({
 import { resetProvisionedProfiles } from "@/lib/neon-auth";
 import { createAuthAccounts } from "@/lib/auth-accounts";
 import { GET as listPosts, POST as createPost } from "@/app/api/community/route";
+import { GET as getPost } from "@/app/api/community/[id]/route";
 import { GET as listReplies, POST as createReply } from "@/app/api/community/[id]/replies/route";
 import { POST as createReport } from "@/app/api/reports/route";
 import { GET as listBlocks, POST as blockMember } from "@/app/api/blocks/route";
@@ -154,6 +155,39 @@ describe("reports", () => {
     const { reports } = await (await listReports()).json();
     expect((await reviewReport(json("PATCH", { status: "actioned", remove_content: true }), ctx(reports[0].id))).status).toBe(200);
     expect(await sql("SELECT id FROM community_posts WHERE id=$1", [postId])).toEqual([]);
+  });
+});
+
+describe("direct links respect blocking and report-hiding", () => {
+  it("a blocked member gets 404 for the post and its replies by direct link", async () => {
+    const alice = await member();
+    const bob = await member();
+    const alicePost = await post(alice, "From Alice");
+    signInAs(bob);
+    await createReply(json("POST", { body: "hi" }), ctx(alicePost));
+    signInAs(alice);
+    await blockMember(json("POST", { user_id: bob }));
+
+    signInAs(bob);
+    expect((await getPost(json("GET"), ctx(alicePost))).status).toBe(404);
+    expect((await listReplies(json("GET"), ctx(alicePost))).status).toBe(404);
+    // A third member still sees both.
+    signInAs(await member());
+    expect((await getPost(json("GET"), ctx(alicePost))).status).toBe(200);
+    expect((await listReplies(json("GET"), ctx(alicePost))).status).toBe(200);
+  });
+
+  it("a report-hidden post 404s by direct link and takes no new replies", async () => {
+    const postId = await post(await member(), "Reported");
+    for (let i = 0; i < 3; i++) {
+      signInAs(await member());
+      await createReport(json("POST", { target_type: "post", target_id: postId, reason: "harassment" }));
+    }
+    signOut();
+    expect((await getPost(json("GET"), ctx(postId))).status).toBe(404);
+    expect((await listReplies(json("GET"), ctx(postId))).status).toBe(404);
+    signInAs(await member());
+    expect((await createReply(json("POST", { body: "late" }), ctx(postId))).status).toBe(404);
   });
 });
 

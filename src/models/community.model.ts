@@ -20,9 +20,22 @@ export const CommunityModel = {
       return (await query<PostRow>(`${SELECT_POST} ORDER BY p.created_at DESC LIMIT 50`)).map(post);
     }
   },
-  async get(id: string): Promise<CommunityPost | null> {
+  // Same visibility as list(): a direct link must not bypass blocking or
+  // report-hiding. Returns null (404) for blocked/hidden posts, exactly as
+  // if the post did not exist.
+  async get(id: string, viewerId: string | null = null): Promise<CommunityPost | null> {
     if (!isDatabaseConfigured()) return null;
-    const row = await queryOne<PostRow>(`${SELECT_POST} WHERE p.id=$1`, [id]); return row ? post(row) : null;
+    try {
+      const row = await queryOne<PostRow>(
+        `${SELECT_POST} WHERE p.id=$1 AND NOT ${blockedClause("p.author_id", "$2")} AND NOT ${hiddenClause("post", "p.id")}`,
+        [id, viewerId],
+      );
+      return row ? post(row) : null;
+    } catch (error) {
+      if (!isMissingSafetyTable(error)) throw error;
+      const row = await queryOne<PostRow>(`${SELECT_POST} WHERE p.id=$1`, [id]);
+      return row ? post(row) : null;
+    }
   },
   async create(authorId: string, title: string, body: string): Promise<CommunityPost> {
     if (!isDatabaseConfigured()) throw new Error(DATABASE_NOT_CONFIGURED);

@@ -48,3 +48,17 @@ Bundle: `android-app\android\app\build\outputs\bundle\release\app-release.aab`
 - User-generated content: posts and replies have Report and Block; moderators
   review reports in /admin > reports; items with 3 open reports are hidden.
 - Target audience: 18+.
+
+## Ads, push and the remote-URL shell
+
+- **No ads, no push.** The app bundles no AdMob SDK (no app ID, no
+  advertising-ID permission) and no Firebase Messaging (no notification
+  permission, no device tokens). Play declarations: ads = No; Data safety
+  has no advertising ID and no push token. Scaffolding and the exact
+  enable steps are in `../OBSERVABILITY.md` (Ads / Messaging & push);
+  setting `ADMOB_APP_ID` fails the build on purpose until then.
+- **Remote-URL risk:** this shell loads the live site, so Play
+  minimum-functionality/webview scrutiny applies and site changes reach
+  the app without a new upload or review. Keep the listing matched to the
+  live site, keep the offline 911/988 page working, and bundle the web
+  build into the shell before adding native ads or push.
