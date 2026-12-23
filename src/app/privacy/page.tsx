@@ -14,7 +14,7 @@ export default function PrivacyPage() {
           <li><strong>Your private tools:</strong> legal case notes, daily check-ins (including the mood score you choose), saved jobs and application status. Only you can see these, plus a case manager only if one is assigned to you and shown on your dashboard.</li>
           <li><strong>AI assistant:</strong> the messages you send to the assistant and its replies.</li>
           <li><strong>Safety records:</strong> reports you send, members you block, and moderator decisions.</li>
-          <li><strong>Technical data:</strong> your IP address for rate limiting and security logs, and basic usage counts for the AI features.</li>
+          <li><strong>Technical data:</strong> your IP address for rate limiting and security logs, and basic usage counts for the AI features. The Android app does not send push notifications and does not collect a push-notification token.</li>
           <li><strong>Crash and usage diagnostics (Android app):</strong> if the app crashes or hits an error, Google Firebase Crashlytics sends us a crash report (device model, operating system and app version, and the technical stack trace). Google Firebase Analytics also collects app-interaction and diagnostic data and app/device identifiers so we can see which features are used and fix problems. This never includes your posts, messages, case notes, check-ins or other private content, and it is not used for advertising.</li>
         </ul>
       </LegalSection>

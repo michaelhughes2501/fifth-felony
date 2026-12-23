@@ -14,6 +14,18 @@ if (keystorePropertiesFile.exists()) {
 // google-services.json in this folder. That file is gitignored and must never
 // be committed; without it no Firebase plugin or dependency is applied and
 // the build is unchanged. Plugin classpaths are in ../build.gradle.
+// AdMob is NOT bundled: no ads SDK, no APPLICATION_ID meta-data, no
+// advertising-ID permission, and the privacy policy says the app shows no
+// ads. Setting ADMOB_APP_ID (env or -PadmobAppId) therefore fails the build
+// on purpose — enabling ads must land the SDK, the UMP consent flow, the
+// privacy-policy update and the Play ads/Data-safety declarations together
+// in one PC-verified change (see ../../OBSERVABILITY.md), never half-way.
+def admobAppId = (project.findProperty('admobAppId') ?: System.getenv('ADMOB_APP_ID') ?: '').toString().trim()
+if (!admobAppId.isEmpty()) {
+    throw new GradleException('ADMOB_APP_ID is set but the AdMob SDK/UMP flow is not bundled. ' +
+        'Unset it, or land ads end-to-end first (OBSERVABILITY.md > Ads).')
+}
+
 def googleServicesFile = file('google-services.json')
 def hasGoogleServices = googleServicesFile.exists() && googleServicesFile.text.trim().length() > 0
 

@@ -15,6 +15,25 @@ type Reply = {
   author: { id: string; full_name: string | null } | null;
 };
 
+// A post hidden by reports, or written by a member the viewer blocked (or who
+// blocked the viewer), is a 404 everywhere — including its replies, so a
+// direct link cannot read or join a conversation the list already hides.
+// Returns true when the post is visible; false when it must 404. Before the
+// safety migration has run, falls back to plain existence (same as list()).
+async function postVisible(postId: string, viewerId: string | null, ignoreBlock = false): Promise<boolean> {
+  try {
+    return Boolean(await queryOne(
+      `SELECT id FROM community_posts p WHERE p.id=$1
+        ${ignoreBlock ? "" : `AND NOT ${blockedClause("p.author_id", "$2")}`}
+        AND NOT ${hiddenClause("post", "p.id")}`,
+      ignoreBlock ? [postId] : [postId, viewerId],
+    ));
+  } catch (error) {
+    if (!isMissingSafetyTable(error)) throw error;
+    return Boolean(await queryOne("SELECT id FROM community_posts WHERE id=$1", [postId]));
+  }
+}
+
 export async function GET(_req: NextRequest, { params }: Ctx) {
   const { id } = await params;
   const parsedId = uuidParamSchema.safeParse(id);
@@ -24,6 +43,9 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
        WHERE r.post_id=$1`;
   try {
     const viewer = (await createClient().auth.getUser()).data.user;
+    if (!(await postVisible(parsedId.data, viewer?.id ?? null))) {
+      return NextResponse.json({ error: "Post not found" }, { status: 404 });
+    }
     let rows: Reply[];
     try {
       // Leaves out replies between members who blocked each other and replies hidden by reports.
@@ -66,6 +88,10 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   try {
     const target = await queryOne<{ author_id: string | null }>("SELECT author_id FROM community_posts WHERE id=$1", [parsedId.data]);
     if (!target) return NextResponse.json({ error: "Post not found" }, { status: 404 });
+    // No joining a report-hidden post either (block check below covers blocks).
+    if (!(await postVisible(parsedId.data, user.id, true))) {
+      return NextResponse.json({ error: "Post not found" }, { status: 404 });
+    }
     if (target.author_id && await SafetyModel.isBlockedEitherWay(user.id, target.author_id)) {
       return NextResponse.json({ error: "You can't reply to this member." }, { status: 403 });
     }
