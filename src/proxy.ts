@@ -19,7 +19,7 @@ function applySecurityHeaders(response: NextResponse): NextResponse {
     "font-src 'self' data: https:",
     "style-src 'self' 'unsafe-inline' https:",
     "script-src 'self' 'unsafe-inline' https:",
-    "connect-src 'self'",
+    "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://www.googletagmanager.com",
     "frame-src 'self' https://www.openstreetmap.org",
     "worker-src 'self' blob:",
     "upgrade-insecure-requests",
