@@ -4,19 +4,31 @@ import Link from "next/link";
 import { useUser } from "@/lib/use-user";
 import { useToast } from "@/components/Toast";
 import type { Job } from "@/types";
+import {
+  DEFAULT_JOB_CITY,
+  JOB_CITIES,
+  findJobCity,
+  jobCityMapEmbedUrl,
+  jobCityMapViewUrl,
+  nearestJobCity,
+  type JobCity,
+} from "@/lib/job-cities";
 
 export default function JobsPage() {
   const [q, setQ] = useState("");
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
+  const [city, setCity] = useState<JobCity>(DEFAULT_JOB_CITY);
+  const [locationNote, setLocationNote] = useState("");
   const { signedIn } = useUser();
   const toast = useToast();
 
-  async function load(query = "") {
+  async function load(query = q, selectedCity = city) {
     setLoading(true);
     try {
-      const res = await fetch(`/api/jobs?q=${encodeURIComponent(query)}`);
+      const search = [query.trim(), selectedCity.name].filter(Boolean).join(" ");
+      const res = await fetch(`/api/jobs?q=${encodeURIComponent(search)}`);
       const json = await res.json();
       setJobs(json.jobs ?? []);
     } catch {
@@ -26,7 +38,31 @@ export default function JobsPage() {
     }
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load("", DEFAULT_JOB_CITY); }, []);
+
+  function chooseCity(name: string) {
+    const next = findJobCity(name);
+    setCity(next);
+    setLocationNote("");
+    load(q, next);
+  }
+
+  function useMyLocation() {
+    if (!navigator.geolocation) {
+      setLocationNote(`Location is unavailable here, showing ${city.name}.`);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const next = nearestJobCity(position.coords.latitude, position.coords.longitude);
+        setCity(next);
+        setLocationNote(`Showing jobs near ${next.name}, ${next.state}.`);
+        load(q, next);
+      },
+      () => setLocationNote(`Location was not shared, showing ${city.name}.`),
+      { timeout: 8000 },
+    );
+  }
 
   async function save(jobId: string) {
     setSaving(jobId);
@@ -60,12 +96,38 @@ export default function JobsPage() {
         </p>
       </div>
 
-      <div className="rise rise-2 mt-8 flex max-w-xl gap-3">
-        <input className="field" placeholder="Search by title, company, or city…"
+      <div className="rise rise-2 mt-8 flex max-w-3xl flex-wrap gap-3">
+        <input className="field min-w-52 flex-1" placeholder="Search by title or company…"
           value={q} onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && load(q)} />
-        <button className="btn-primary shrink-0" onClick={() => load(q)}>Search</button>
+          onKeyDown={(e) => e.key === "Enter" && load()} />
+        <select className="field w-auto" aria-label="City" value={city.name}
+          onChange={(e) => chooseCity(e.target.value)}>
+          {JOB_CITIES.map((option) => (
+            <option key={option.name} value={option.name}>{option.name}, {option.state}</option>
+          ))}
+        </select>
+        <button className="btn-primary shrink-0" onClick={() => load()}>Search</button>
+        <button className="shrink-0 rounded-full border border-forest/25 px-4 py-2 font-body text-sm font-semibold text-forest transition hover:bg-forest hover:text-cream" onClick={useMyLocation}>
+          Use my location
+        </button>
       </div>
+      {locationNote && <p className="mt-3 font-body text-sm text-ink/60">{locationNote}</p>}
+
+      <div className="mt-8 overflow-hidden rounded-3xl border border-forest/15">
+        <iframe
+          key={city.name}
+          title={`Map of ${city.name}, ${city.state}`}
+          src={jobCityMapEmbedUrl(city)}
+          className="h-80 w-full border-0"
+          loading="lazy"
+        />
+      </div>
+      <p className="mt-2 font-body text-sm text-ink/55">
+        Showing {city.name}, {city.state}.{" "}
+        <a href={jobCityMapViewUrl(city)} target="_blank" rel="noreferrer" className="font-semibold text-forest hover:underline">
+          Open larger map
+        </a>
+      </p>
 
       <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {loading ? (
@@ -73,7 +135,7 @@ export default function JobsPage() {
             <div key={i} className="card h-52 animate-pulse bg-cream-deep/50" />
           ))
         ) : jobs.length === 0 ? (
-          <p className="font-body text-ink/60">No results found. Try a different search.</p>
+          <p className="font-body text-ink/60">No results found in {city.name} yet. Try a different search or city.</p>
         ) : (
           jobs.map((job) => (
             <div key={job.id} className="card flex flex-col">

@@ -20,7 +20,7 @@ function applySecurityHeaders(response: NextResponse): NextResponse {
     "style-src 'self' 'unsafe-inline' https:",
     "script-src 'self' 'unsafe-inline' https:",
     "connect-src 'self'",
-    "frame-src 'self'",
+    "frame-src 'self' https://www.openstreetmap.org",
     "worker-src 'self' blob:",
     "upgrade-insecure-requests",
   ].join("; "));
@@ -28,7 +28,7 @@ function applySecurityHeaders(response: NextResponse): NextResponse {
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("X-XSS-Protection", "1; mode=block");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  response.headers.set("Permissions-Policy", "geolocation=(), microphone=(), camera=()");
+  response.headers.set("Permissions-Policy", "geolocation=(self), microphone=(), camera=()");
   response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
   return response;
 }
