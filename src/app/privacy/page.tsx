@@ -16,6 +16,7 @@ export default function PrivacyPage() {
           <li><strong>Safety records:</strong> reports you send, members you block, and moderator decisions.</li>
           <li><strong>Technical data:</strong> your IP address for rate limiting and security logs, and basic usage counts for the AI features. The Android app does not send push notifications and does not collect a push-notification token.</li>
           <li><strong>Crash and usage diagnostics (Android app):</strong> if the app crashes or hits an error, Google Firebase Crashlytics sends us a crash report (device model, operating system and app version, and the technical stack trace). Google Firebase Analytics also collects app-interaction and diagnostic data and app/device identifiers so we can see which features are used and fix problems. This never includes your posts, messages, case notes, check-ins or other private content, and it is not used for advertising.</li>
+          <li><strong>Website analytics:</strong> Google Analytics collects page views and basic device/browser and interaction data on our website so we can see which pages are used and fix problems. This never includes your posts, messages, case notes, check-ins or other private content, and it is not used for advertising.</li>
         </ul>
       </LegalSection>
       <LegalSection heading="How we use it">
@@ -24,7 +25,7 @@ export default function PrivacyPage() {
       <LegalSection heading="Who we share it with">
         <ul className="list-disc space-y-2 pl-6">
           <li><strong>Service providers</strong> that run the app for us: Vercel (hosting), Neon (database and sign-in), and the AI provider that answers assistant questions (OpenAI, with Anthropic or Google Gemini as backups). Assistant messages are sent to that provider to get a reply.</li>
-          <li><strong>Google (Firebase)</strong> receives the Android app crash reports and app-interaction/diagnostic data described above, as our crash-reporting and analytics provider. We do not sell this data and it is not used to build advertising profiles.</li>
+          <li><strong>Google (Firebase and Google Analytics)</strong> receives the Android app crash reports, app-interaction/diagnostic data, and website analytics data described above, as our crash-reporting and analytics provider. We do not sell this data and it is not used to build advertising profiles.</li>
           <li><strong>Other members</strong> see your name and anything you post in the community.</li>
           <li><strong>Authorities</strong> when the law requires it, or to protect someone from serious harm, including reports of child sexual abuse material to the National Center for Missing &amp; Exploited Children.</li>
         </ul>

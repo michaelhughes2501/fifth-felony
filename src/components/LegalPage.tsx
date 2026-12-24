@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 export const SUPPORT_EMAIL = "michaelhughes2501@gmail.com";
-export const LEGAL_UPDATED = "December 12, 2026";
+export const LEGAL_UPDATED = "December 23, 2026";
 
 // Shared layout for the privacy, terms, child safety and account deletion pages.
 export function LegalPage({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
