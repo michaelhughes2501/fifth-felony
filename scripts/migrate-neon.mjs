@@ -13,8 +13,12 @@ if (process.env.NEON_LOCAL_PROXY) {
   neonConfig.pipelineConnect = false;
 }
 
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString) throw new Error("DATABASE_URL is required to run Neon migrations.");
+// Migrations prefer the unpooled/direct connection; pooled DATABASE_URL is fallback.
+const connectionString =
+  process.env.DIRECT_URL?.trim() ||
+  process.env.DATABASE_URL_UNPOOLED?.trim() ||
+  process.env.DATABASE_URL?.trim();
+if (!connectionString) throw new Error("Missing env: set DIRECT_URL or DATABASE_URL_UNPOOLED (unpooled) to run Neon migrations.");
 
 const migrationsDir = resolve(process.cwd(), "neon/migrations");
 const pool = new Pool({ connectionString, max: 1 });

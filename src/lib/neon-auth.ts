@@ -5,13 +5,27 @@ import { ensureProfile, isDatabaseConfigured } from "@/lib/db";
 export const NEON_AUTH_NOT_CONFIGURED =
   "Neon Auth is not configured. Set NEON_AUTH_BASE_URL and NEON_AUTH_COOKIE_SECRET (32+ characters).";
 
+// Aliases: prefixed names from the Neon/Vercel integration, and SESSION_SECRET
+// as the cookie-secret alias. Canonical names are preferred.
+export function neonAuthBaseUrl(): string | undefined {
+  return process.env.NEON_AUTH_BASE_URL?.trim() || process.env.FIFTH_FELONY_NEON_AUTH_BASE_URL?.trim() || undefined;
+}
+export function neonAuthCookieSecret(): string | undefined {
+  return (
+    process.env.NEON_AUTH_COOKIE_SECRET?.trim() ||
+    process.env.FIFTH_FELONY_NEON_AUTH_COOKIE_SECRET?.trim() ||
+    process.env.SESSION_SECRET?.trim() ||
+    undefined
+  );
+}
+
 export function isNeonAuthConfigured(): boolean {
-  return Boolean(process.env.NEON_AUTH_BASE_URL && (process.env.NEON_AUTH_COOKIE_SECRET?.length ?? 0) >= 32);
+  return Boolean(neonAuthBaseUrl() && (neonAuthCookieSecret()?.length ?? 0) >= 32);
 }
 
 export const getNeonAuth = cache(() => {
-  const baseUrl = process.env.NEON_AUTH_BASE_URL;
-  const secret = process.env.NEON_AUTH_COOKIE_SECRET;
+  const baseUrl = neonAuthBaseUrl();
+  const secret = neonAuthCookieSecret();
   if (!baseUrl || !secret || secret.length < 32) throw new Error(NEON_AUTH_NOT_CONFIGURED);
   return createNeonAuth({ baseUrl, cookies: { secret } });
 });

@@ -15,9 +15,20 @@ if (localProxy) {
 let cachedUrl: string | undefined;
 let client: ReturnType<typeof neon> | undefined;
 
+// Aliases: the Neon/Vercel integration may provision prefixed or unpooled
+// names. Prefer pooled DATABASE_URL for runtime; unpooled is fallback only.
+export function databaseUrlFromEnv(): string | undefined {
+  return (
+    process.env.DATABASE_URL?.trim() ||
+    process.env.FIFTH_FELONY_DATABASE_URL?.trim() ||
+    process.env.DATABASE_URL_UNPOOLED?.trim() ||
+    undefined
+  );
+}
+
 function getClient() {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) throw new Error("DATABASE_URL is required to connect to Neon.");
+  const connectionString = databaseUrlFromEnv();
+  if (!connectionString) throw new Error("Missing env: set DATABASE_URL (pooled) to connect to Neon.");
   if (connectionString !== cachedUrl) {
     cachedUrl = connectionString;
     client = neon(connectionString);
@@ -38,7 +49,7 @@ export async function checkDatabase(): Promise<void> {
 }
 
 export function isDatabaseConfigured(): boolean {
-  const value = process.env.DATABASE_URL;
+  const value = databaseUrlFromEnv();
   if (!value || /placeholder|your[-_]database|ep-example/i.test(value)) return false;
   try {
     const url = new URL(value);

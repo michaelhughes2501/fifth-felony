@@ -12,7 +12,12 @@ export async function GET() {
   try {
     await checkDatabase();
     const auth = isNeonAuthConfigured() ? "configured" : "not_configured";
-    return NextResponse.json({ status: "ok", database: "neon", auth });
+    const donations = [process.env.DONATE_URL, process.env.STRIPE_DONATION_LINK, process.env.PAYPAL_DONATE_URL].some(
+      (v) => v?.trim().startsWith("https://"),
+    )
+      ? "configured"
+      : "disabled";
+    return NextResponse.json({ status: "ok", database: "neon", auth, donations });
   } catch {
     return NextResponse.json({ status: "unavailable", database: "neon" }, { status: 503 });
   }
